@@ -4,7 +4,7 @@ import { ApiError, setUnauthorizedHandler } from '../../api/client';
 import { authApi } from '../../api/auth';
 import { isTwoFactorChallenge, type ChangePasswordPayload, type LoginPayload, type RegisterPayload, type TwoFactorProof, type UpdateMePayload, type User } from '../../api/types';
 import { obterAsserção } from '../../lib/webauthn';
-import { apagarLeituraOffline, iniciarSessaoOffline } from '../../lib/leituraOffline';
+import { apagarLeituraOffline, guardarUsuarioDoLogin, iniciarSessaoOffline } from '../../lib/leituraOffline';
 import { registrarLoginDeCena } from '../../lib/cenas';
 
 /** 'two_factor': senha certa, falta o código da etapa 2 (loginTwoFactor). */
@@ -85,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Com 2FA a sessão só abre na etapa 2: não marca como logado aqui.
     if (isTwoFactorChallenge(resposta)) return 'two_factor';
     iniciarSessaoOffline(resposta.id);
+    guardarUsuarioDoLogin(resposta);
     registrarLoginDeCena();
     setUser(resposta);
     setStatus('authenticated');
@@ -94,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginTwoFactor = useCallback(async (prova: TwoFactorProof) => {
     const usuario = await authApi.loginTwoFactor(prova);
     iniciarSessaoOffline(usuario.id);
+    guardarUsuarioDoLogin(usuario);
     registrarLoginDeCena();
     setUser(usuario);
     setStatus('authenticated');
@@ -104,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const credencial = await obterAsserção(opcoes);
     const usuario = await authApi.passkeyLogin(credencial);
     iniciarSessaoOffline(usuario.id);
+    guardarUsuarioDoLogin(usuario);
     registrarLoginDeCena();
     setUser(usuario);
     setStatus('authenticated');
@@ -112,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (payload: RegisterPayload) => {
     const usuario = await authApi.register(payload);
     iniciarSessaoOffline(usuario.id);
+    guardarUsuarioDoLogin(usuario);
     registrarLoginDeCena();
     setUser(usuario);
     setStatus('authenticated');

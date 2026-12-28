@@ -97,6 +97,8 @@ async function getCsrfToken(): Promise<string> {
 async function request<T>(method: Method, path: string, json?: unknown): Promise<T> {
   const unsafe = UNSAFE_METHODS.has(method);
   let csrfRetried = false;
+  // Sessão de quando o pedido começou: um 401 que chega depois de uma saída ou de outra entrada não é desta sessão.
+  const geracaoDoPedido = geracaoSessaoOffline();
   // Sem internet, salvar fica bloqueado com explicação (o texto digitado continua na tela).
   if (unsafe && typeof navigator !== 'undefined' && navigator.onLine === false) throw new ApiError('OFFLINE', '', 0);
 
@@ -122,8 +124,9 @@ async function request<T>(method: Method, path: string, json?: unknown): Promise
       csrfToken = null;
       continue;
     }
-    if (res.status === 401 && !PUBLIC_AUTH_PATHS.has(path)) {
-      // Sessão recusada: a leitura guardada dessa conta sai do navegador.
+    if (res.status === 401 && !PUBLIC_AUTH_PATHS.has(path) && geracaoDoPedido === geracaoSessaoOffline()) {
+      // Sessão recusada: a leitura guardada dessa conta sai do navegador. Um 401 de pedido de outra sessão
+      // (chegou depois da saída ou da entrada de outra conta) é ignorado: não derruba quem está logado agora.
       apagarLeituraOffline();
       onUnauthorized?.();
     }

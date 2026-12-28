@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { User } from '../api/types';
 import {
   apagarLeituraOffline,
   caminhoGuardavel,
   geracaoSessaoOffline,
   gravarLeitura,
+  guardarUsuarioDoLogin,
   iniciarSessaoOffline,
   LIMITE_LEITURA_OFFLINE,
   lerLeitura,
@@ -80,6 +82,14 @@ describe('leitura offline por usuário', () => {
     gravar('/categories', [{ id: 1, name: 'Casa' }], T + 2000);
     expect(lerLeitura('/categories')).toEqual({ dados: [{ id: 1, name: 'Casa' }], salvoEm: T + 2000 });
     expect(ultimaAtualizacaoLeitura()).toBe(T + 2000);
+  });
+
+  it('o login já deixa o usuário guardado: a casca abre offline sem esperar a primeira leitura de /auth/me', () => {
+    // Resposta do login (não há GET de /auth/me ainda). Se o recarregamento seguinte cair antes da sua
+    // resposta, a casca só abre com o usuário guardado aqui.
+    iniciarSessaoOffline(7);
+    guardarUsuarioDoLogin(usuario(7) as User, T);
+    expect(lerLeitura('/auth/me', T)).toEqual({ dados: usuario(7), salvoEm: T });
   });
 
   it('ao entrar outra conta, apaga a leitura da anterior', () => {

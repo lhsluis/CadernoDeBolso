@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getJson } from './client';
+import { getJson, setUnauthorizedHandler } from './client';
 import { ApiError } from './client';
-import { geracaoSessaoOffline, gravarLeitura, iniciarSessaoOffline, reiniciarLeituraOfflineParaTestes, usoOffline, zerarUsoOffline } from '../lib/leituraOffline';
+import { apagarLeituraOffline, geracaoSessaoOffline, gravarLeitura, iniciarSessaoOffline, reiniciarLeituraOfflineParaTestes, usoOffline, zerarUsoOffline } from '../lib/leituraOffline';
 
 // Respostas do servidor simuladas: a API (JSON) e o proxy do Synology (HTML) quando o container está parado.
 function criarStorage() {
@@ -69,5 +69,71 @@ describe('leitura com servidor com problema', () => {
     expect(usoOffline()).toBe(T + 5000);
     zerarUsoOffline();
     expect(usoOffline()).toBeNull();
+  });
+});
+
+describe('401 de um pedido de sessão anterior', () => {
+  let fetchOriginal: typeof fetch;
+
+  beforeEach(() => {
+    (globalThis as { window?: unknown }).window = { localStorage: criarStorage() };
+    reiniciarLeituraOfflineParaTestes();
+    fetchOriginal = globalThis.fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = fetchOriginal;
+    setUnauthorizedHandler(null);
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  // Resposta 401 que só chega quando o teste liberar (simula rede lenta).
+  function respostaAtrasada401() {
+    let liberar: () => void = () => undefined;
+    globalThis.fetch = vi.fn(
+      () =>
+        new Promise<Response>((resolver) => {
+          liberar = () => resolver(new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: '' } }), { status: 401, headers: { 'Content-Type': 'application/json' } }));
+        }),
+    ) as unknown as typeof fetch;
+    return () => liberar();
+  }
+
+  it('um 401 que chega depois da entrada de outra conta não derruba a sessão atual', async () => {
+    iniciarSessaoOffline(1);
+    const derrubar = vi.fn();
+    setUnauthorizedHandler(derrubar);
+    const liberar = respostaAtrasada401();
+    const pedido = getJson('/categories').catch(() => null);
+    iniciarSessaoOffline(2); // a conta 2 entra antes da resposta do pedido da conta 1
+    liberar();
+    await pedido;
+    expect(derrubar).not.toHaveBeenCalled();
+  });
+
+  it('um 401 que chega depois da saída não apaga a leitura de quem entrou depois', async () => {
+    iniciarSessaoOffline(1);
+    const derrubar = vi.fn();
+    setUnauthorizedHandler(derrubar);
+    const liberar = respostaAtrasada401();
+    const pedido = getJson('/categories').catch(() => null);
+    apagarLeituraOffline(); // saída
+    iniciarSessaoOffline(2);
+    gravarLeitura('/colors', ['#00ff00'], geracaoSessaoOffline(), T + 9000);
+    liberar();
+    await pedido;
+    expect(derrubar).not.toHaveBeenCalled();
+    expect(usoOffline()).toBeNull();
+  });
+
+  it('um 401 da sessão atual continua derrubando (sessão expirada)', async () => {
+    iniciarSessaoOffline(1);
+    const derrubar = vi.fn();
+    setUnauthorizedHandler(derrubar);
+    const liberar = respostaAtrasada401();
+    const pedido = getJson('/categories').catch(() => null);
+    liberar();
+    await pedido;
+    expect(derrubar).toHaveBeenCalledTimes(1);
   });
 });
