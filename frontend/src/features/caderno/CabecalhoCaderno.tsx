@@ -16,6 +16,11 @@ export interface CabecalhoCadernoProps {
   /** Convites só aparecem para o administrador. */
   admin: boolean;
   onCategorias: () => void;
+  /** Mostrar feriados (guardado por conta no aparelho). */
+  feriadosLigados: boolean;
+  onAlternarFeriados: () => void;
+  /** Link da prévia de impressão, com a visão e a data atuais. */
+  hrefImprimir: string;
   onSair: () => void;
 }
 
@@ -32,6 +37,9 @@ export function CabecalhoCaderno({
   onAbrirDia,
   admin,
   onCategorias,
+  feriadosLigados,
+  onAlternarFeriados,
+  hrefImprimir,
   onSair,
 }: CabecalhoCadernoProps) {
   const [buscaAberta, setBuscaAberta] = useState(false);
@@ -75,12 +83,12 @@ export function CabecalhoCaderno({
         />
       </div>
 
-      <MenuConta admin={admin} onCategorias={onCategorias} onSair={onSair} />
+      <MenuConta admin={admin} onCategorias={onCategorias} feriadosLigados={feriadosLigados} onAlternarFeriados={onAlternarFeriados} hrefImprimir={hrefImprimir} onSair={onSair} />
     </header>
   );
 }
 
-function MenuConta({ admin, onCategorias, onSair }: Pick<CabecalhoCadernoProps, 'admin' | 'onCategorias' | 'onSair'>) {
+function MenuConta({ admin, onCategorias, feriadosLigados, onAlternarFeriados, hrefImprimir, onSair }: Pick<CabecalhoCadernoProps, 'admin' | 'onCategorias' | 'feriadosLigados' | 'onAlternarFeriados' | 'hrefImprimir' | 'onSair'>) {
   const [aberto, setAberto] = useState(false);
   const idMenu = useId();
   const area = useRef<HTMLDivElement>(null);
@@ -143,6 +151,16 @@ function MenuConta({ admin, onCategorias, onSair }: Pick<CabecalhoCadernoProps, 
             >
               Categorias
             </button>
+          </li>
+          <li>
+            <button type="button" className="conta__item" aria-pressed={feriadosLigados} onClick={() => onAlternarFeriados()}>
+              Feriados: {feriadosLigados ? 'ligados' : 'desligados'}
+            </button>
+          </li>
+          <li>
+            <Link to={hrefImprimir} className="conta__item" onClick={() => setAberto(false)}>
+              Imprimir
+            </Link>
           </li>
           <li>
             <Link to="/ajuda" className="conta__item" onClick={() => setAberto(false)}>

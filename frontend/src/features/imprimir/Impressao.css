@@ -1,0 +1,510 @@
+/* Impressão em PDF pelo navegador. Duas orientações por @page nomeada:
+   imp-paisagem (mês, semana, ano: A4, 273 x 190 mm úteis) e imp-retrato (dia: 186 x 273 mm úteis).
+   Pouca tinta: pontilhado fino, abas pastéis pequenas, sem fundo. Textos: grade 8 pt, listas 9 pt. */
+
+@page imp-paisagem {
+  size: A4 landscape;
+  margin: 10mm 12mm;
+}
+
+@page imp-retrato {
+  size: A4 portrait;
+  margin: 12mm 12mm;
+}
+
+.imprimir {
+  min-height: 100dvh;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.imprimir__controles {
+  max-width: 34rem;
+  margin: 0 auto 1.5rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.imprimir__controles h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.imprimir__opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.imprimir__opcoes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+}
+
+.imprimir__aviso,
+.imprimir__dica {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- Prévia na tela: a folha com a mesma medida da impressão, reduzida para caber na largura ---------- */
+
+.imprimir__folhas {
+  overflow: hidden;
+}
+
+.imp__escala {
+  transform-origin: top left;
+}
+
+.imp__folha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: #fffefa;
+  color: #222;
+  font-family: var(--fonte-texto);
+  font-size: 9pt;
+  line-height: 1.3;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.imp__folha--mes,
+.imp__folha--semana,
+.imp__folha--ano {
+  width: 273mm;
+  min-height: 190mm;
+  padding: 10mm 12mm;
+  page: imp-paisagem;
+}
+
+.imp__folha--dia {
+  width: 186mm;
+  min-height: 273mm;
+  padding: 12mm 12mm;
+  page: imp-retrato;
+}
+
+.imp__topo {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+  min-height: 12mm;
+  border-bottom: 0.4pt dotted #8a8a8a;
+  padding-right: 22mm;
+  margin-bottom: 2mm;
+}
+
+.imp__topo h2 {
+  margin: 0;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 19pt;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.imp__tipo {
+  font-size: 8pt;
+  color: #666;
+}
+
+/* Aba do mês, no canto: pastel e pequena para pouca tinta. */
+.imp__aba {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 14mm;
+  padding: 1.4mm 2.2mm;
+  border-radius: 0 0 0 3mm;
+  font-size: 9pt;
+  text-align: center;
+  color: #333;
+}
+
+.imp__aba--0,
+.imp__aba-0 {
+  background: #cfe7c0;
+}
+.imp__aba--1,
+.imp__aba-1 {
+  background: #c8e2f0;
+}
+.imp__aba--2,
+.imp__aba-2 {
+  background: #f6d2b5;
+}
+.imp__aba--3,
+.imp__aba-3 {
+  background: #f1c8d3;
+}
+.imp__aba--4,
+.imp__aba-4 {
+  background: #dcd2f0;
+}
+.imp__aba--5,
+.imp__aba-5 {
+  background: #f6e7a6;
+}
+.imp__aba--6,
+.imp__aba-6 {
+  background: #c4ebd8;
+}
+.imp__aba--7,
+.imp__aba-7 {
+  background: #efdcbd;
+}
+.imp__aba--8,
+.imp__aba-8 {
+  background: #cde0f4;
+}
+.imp__aba--9,
+.imp__aba-9 {
+  background: #f7bfb4;
+}
+.imp__aba--10,
+.imp__aba-10 {
+  background: #e7cdee;
+}
+.imp__aba--11,
+.imp__aba-11 {
+  background: #e6f0b4;
+}
+
+.imp__rodape {
+  margin-top: auto;
+  align-self: flex-end;
+  padding-top: 1.5mm;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 8pt;
+  color: #777;
+}
+
+/* ---------- Mês: grade de altura fixa (ocupa a folha) e lista só do que não coube ---------- */
+
+.imp__letras,
+.imp__grade-mes {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.imp__letras {
+  font-size: 8pt;
+  color: #555;
+  border-bottom: 0.4pt dotted #8a8a8a;
+}
+
+.imp__letra {
+  text-align: center;
+  padding: 0.6mm 0;
+}
+
+.imp__grade-mes {
+  grid-auto-rows: auto;
+}
+
+.imp__celula {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-top: 0.3pt dotted #9a9a9a;
+  border-right: 0.3pt dotted #9a9a9a;
+  border-bottom: 0.3pt dotted #9a9a9a;
+  padding: 0.6mm 1mm;
+  font-size: 8pt;
+  line-height: 1.2;
+}
+
+.imp__celula--fora {
+  color: #777;
+}
+
+.imp__numero {
+  font-weight: 600;
+  font-size: 9pt;
+  margin-right: 0.8mm;
+}
+
+.imp__feriado,
+.imp__feriado-dia {
+  font-size: 8pt;
+  font-style: italic;
+}
+
+.imp__celula .imp__feriado {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.imp__etiqueta-curta {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 1.6pt solid #999;
+  padding-left: 0.8mm;
+  margin: 0.2mm 0;
+  font-size: 8pt;
+  line-height: 1.2;
+}
+
+.imp__mais {
+  display: block;
+  font-size: 8pt;
+  color: #555;
+}
+
+/* ---------- Listas completas (só o que não coube ou tem observação) ---------- */
+
+.imp__lista {
+  margin-top: 2.5mm;
+  padding-top: 1.5mm;
+  border-top: 0.4pt dotted #8a8a8a;
+}
+
+.imp__lista h3 {
+  margin: 0 0 1mm;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 11pt;
+  font-weight: 400;
+}
+
+.imp__colunas {
+  columns: 3;
+  column-gap: 8mm;
+}
+
+.imp__bloco {
+  break-inside: auto;
+  margin-bottom: 1.6mm;
+}
+
+.imp__bloco-dia {
+  display: block;
+  font-size: 9pt;
+  font-weight: 600;
+  break-after: avoid;
+}
+
+.imp__etiqueta {
+  display: block;
+  border-left: 1.6pt solid #999;
+  padding-left: 1mm;
+  margin: 0.3mm 0;
+  font-size: 9pt;
+  line-height: 1.3;
+  break-inside: avoid;
+}
+
+.imp__hora {
+  font-variant-numeric: tabular-nums;
+}
+
+.imp__feita {
+  text-decoration: line-through;
+}
+
+.imp__obs {
+  font-style: italic;
+  color: #444;
+}
+
+/* ---------- Semana: colunas que vão até o fim da área útil ---------- */
+
+.imp__semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.imp__coluna {
+  min-width: 0;
+  overflow: hidden;
+  border-left: 0.3pt dotted #9a9a9a;
+  padding: 0 1.4mm;
+}
+
+.imp__coluna:first-child {
+  border-left: none;
+}
+
+.imp__coluna h3 {
+  margin: 0 0 1mm;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 11pt;
+  font-weight: 400;
+}
+
+.imp__coluna .imp__mais {
+  margin-top: 1mm;
+}
+
+/* ---------- Dia: lista completa e linhas até o fim da folha ---------- */
+
+.imp__horas {
+  list-style: none;
+  margin: 0 0 2mm;
+  padding: 0;
+}
+
+.imp__horas li {
+  break-inside: avoid;
+  padding: 0.8mm 0;
+  border-bottom: 0.3pt dotted #b8b2a4;
+}
+
+.imp__feriado-dia {
+  margin: 0 0 2mm;
+}
+
+.imp__vazio {
+  color: #555;
+  font-style: italic;
+}
+
+.imp__linhas-dia {
+  list-style: none;
+  margin: 2mm 0 0;
+  padding: 0;
+}
+
+.imp__linhas-dia li {
+  height: 8mm;
+  border-bottom: 0.3pt dotted #9a9a9a;
+}
+
+/* ---------- Ano: doze meses numa folha ---------- */
+
+.imp__ano {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3mm 6mm;
+  height: 150mm;
+}
+
+.imp__faixa {
+  margin: 0 0 1mm;
+  padding: 0.4mm 1.5mm;
+  border-radius: 1.5mm;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 11pt;
+  font-weight: 400;
+}
+
+.imp__mini {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 8pt;
+  text-align: center;
+  row-gap: 0.4mm;
+}
+
+.imp__mini-letra {
+  color: #666;
+  font-size: 7pt;
+}
+
+.imp__mini-dia--fora {
+  visibility: hidden;
+}
+
+.imp__mini-dia--feriado {
+  font-weight: 700;
+  text-decoration: underline dotted;
+}
+
+.imp__mini-dia--item {
+  position: relative;
+  font-weight: 600;
+}
+
+.imp__mini-dia--item::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.6mm;
+  width: 0.9mm;
+  height: 0.9mm;
+  margin-left: -0.45mm;
+  border-radius: 50%;
+  background: #444;
+}
+
+.imp__legenda {
+  margin: 1mm 0 0;
+  font-size: 8pt;
+  color: #555;
+}
+
+/* ---------- Post-its ---------- */
+
+.imp__postits {
+  list-style: none;
+  padding: 0;
+  margin: 2.5mm 0 0;
+  display: grid;
+  gap: 1.5mm;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.imp__postits li {
+  border: 0.3pt solid #aaa;
+  padding: 1mm 1.5mm;
+  font-size: 9pt;
+  break-inside: avoid;
+}
+
+.imp__postit-data {
+  display: block;
+  font-size: 8pt;
+  color: #666;
+}
+
+/* ---------- Tela (controles e prévia) ---------- */
+
+@media screen {
+  .imp__folha {
+    border: 1px solid #d8d4c8;
+    margin: 0 0 1rem;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .imprimir {
+    padding: 0;
+    min-height: 0;
+  }
+
+  .imprimir__folhas,
+  .imp__escala {
+    overflow: visible !important;
+    zoom: 1 !important;
+    transform: none !important;
+  }
+
+  .imp__folha {
+    border: 0;
+    margin: 0;
+    padding: 0 !important;
+    background: none;
+  }
+}

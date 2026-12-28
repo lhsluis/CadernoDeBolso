@@ -31,7 +31,7 @@ for (const tamanho of TAMANHOS) {
       category_id: null, color: '#f4c2c2', sticker: '🎬', recurrence: null,
     });
     await escrever(page, 'POST', '/notes', {
-      scope: 'day', date: DIA, text: 'Lembrar do sol e da chuva; levar guarda-chuva', color: '#f2de9b',
+      scope: 'day', date: DIA, text: `Lembrar do sol ${tamanho.nome}; levar guarda-chuva`, color: '#f2de9b',
       stickers: [
         { emoji: '☀️', x: 0.82, y: 0.2 },
         { emoji: '🌧️', x: 0.2, y: 0.8 },
@@ -53,7 +53,8 @@ for (const tamanho of TAMANHOS) {
     await salvar('semana');
 
     await page.goto(`/?visao=dia&data=${DIA}`);
-    await page.locator('.postit', { hasText: 'Lembrar' }).click();
+    // Texto próprio de cada tamanho: os dois testes usam a mesma conta e o mesmo dia.
+    await page.locator('.postit', { hasText: `Lembrar do sol ${tamanho.nome}` }).click();
     await expect(page.locator('.papel-postit__adesivo')).toHaveCount(3);
     await salvar('postit-3-adesivos');
     // Com três adesivos o botão "+ adesivo" fica desabilitado: tira um para abrir o seletor.

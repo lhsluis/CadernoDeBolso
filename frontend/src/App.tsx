@@ -16,6 +16,8 @@ import './App.css';
 const AmostraPage = lazy(() => import('./features/amostra/AmostraPage'));
 // Ajuda carregada sob demanda; o chunk dela entra no precache (ver vite.config.ts) para abrir sem internet.
 const AjudaPage = lazy(() => import('./features/ajuda/AjudaPage'));
+// Prévia de impressão (folha própria; sai pelo window.print do navegador).
+const ImprimirPage = lazy(() => import('./features/imprimir/ImprimirPage'));
 
 function NaoEncontrado() {
   return (
@@ -46,6 +48,16 @@ export default function App() {
         element={
           <RequireAuth trocaSenha>
             <TrocarSenhaPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/imprimir"
+        element={
+          <RequireAuth>
+            <Suspense fallback={null}>
+              <ImprimirPage />
+            </Suspense>
           </RequireAuth>
         }
       />

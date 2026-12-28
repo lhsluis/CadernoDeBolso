@@ -245,6 +245,36 @@ export const SECOES: readonly Secao[] = [
           },
         ],
       },
+      {
+        id: 'feriados-e-impressao',
+        titulo: 'Feriados e impressão',
+        guias: [
+          {
+            id: 'ver-feriados',
+            pergunta: 'Quero ver os feriados',
+            passos: [
+              'Os feriados nacionais e os pontos facultativos aparecem sozinhos em todas as visões: Ano, Mês, Semana e Dia.',
+              'Feriado e ponto facultativo se distinguem pelo nome e pela marca: no Mês (no computador) o nome curto aparece no dia; na Semana e no Dia o nome aparece por extenso. No celular, o Mês mostra só o número do dia sublinhado.',
+              'Os feriados estaduais seguem o estado da cidade escolhida no Perfil. Feriados municipais não estão incluídos.',
+              'Para esconder ou mostrar, abra o menu "Conta" e toque em "Feriados: ligados" ou "Feriados: desligados". A escolha vale só neste aparelho.',
+            ],
+            rotulos: ['Conta', 'Feriados', 'Perfil', 'Ano', 'Mês', 'Semana', 'Dia'],
+            ver: { rotulo: 'Abrir o Perfil', rota: '/perfil' },
+          },
+          {
+            id: 'imprimir-pdf',
+            pergunta: 'Quero imprimir ou salvar em PDF',
+            passos: [
+              'Abra o menu "Conta" e toque em "Imprimir".',
+              'Escolha o tipo: Mês ou Semana (A4 paisagem), Dia (A4 retrato) ou Ano (A4 paisagem, doze meses).',
+              'Escolha o período pela data e marque o que quer: com ou sem observações, com ou sem post-its, ou em branco para preencher à mão.',
+              'Toque em "Imprimir ou salvar em PDF". Na janela do navegador, escolha "Salvar como PDF" para guardar o arquivo, ou uma impressora para papel.',
+              'Se o navegador não puser a orientação certa, confira em "Layout". Sem internet, a impressão usa os dados já guardados neste aparelho.',
+            ],
+            rotulos: ['Conta', 'Imprimir', 'Imprimir ou salvar em PDF', 'Salvar como PDF', 'Com observações', 'Com post-its', 'Em branco para preencher à mão'],
+          },
+        ],
+      },
     ],
   },
   {

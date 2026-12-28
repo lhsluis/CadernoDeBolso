@@ -34,6 +34,8 @@ Resumo em inglês no fim deste arquivo.
 - **Administradores** para gerenciar convites e promover outras contas.
 - **Segurança da conta**: verificação em duas etapas (2FA) opcional, passkeys (login sem senha), troca de senha obrigatória quando alguém redefine a sua.
 - **Aplicativo instalável** (PWA) no celular, com uso básico sem internet.
+- **Feriados e pontos facultativos** calculados no próprio app (nacionais, Carnaval, Quarta-feira de Cinzas, Corpus Christi e estaduais de data fixa pela cidade, só dos estados com lei confirmada); ligar ou desligar no menu Conta.
+- **Impressão em PDF** pelo navegador (menu Conta, Imprimir): Mês, Semana, Dia ou Ano, com ou sem observações e post-its, ou em branco.
 
 ## Instalar com Docker
 

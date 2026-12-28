@@ -57,6 +57,21 @@ export default defineConfig({
       },
     },
     {
+      name: 'impressao',
+      testMatch: /impressao\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.60' } },
+    },
+    {
+      name: 'feriados',
+      testMatch: /feriados\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.50' } },
+    },
+    {
+      name: 'feriados-celular',
+      testMatch: /feriados\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.51' } },
+    },
+    {
       // Capturas das quatro larguras: fora da suíte padrão (npm run capturas).
       name: 'capturas',
       testMatch: /capturas\.spec\.ts/,

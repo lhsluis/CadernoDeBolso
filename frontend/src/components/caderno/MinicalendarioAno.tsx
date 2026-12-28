@@ -1,5 +1,6 @@
 import { gradeDoMes, NOMES_MESES, ABREVIACOES_MESES, type DiaCalendario, type InicioSemana } from '../../lib/calendario';
 import type { ItemCaderno, ItensPorDia } from './tipos';
+import { rotuloFeriados, type Feriado } from '../../features/feriados/feriados';
 import './caderno.css';
 
 export interface MinicalendarioAnoProps {
@@ -13,10 +14,12 @@ export interface MinicalendarioAnoProps {
   onEscolherDia?: (dia: DiaCalendario) => void;
   /** Chave AAAA-MM-DD de hoje: ganha o círculo a lápis. */
   chaveHoje?: string | null;
+  /** Feriados e pontos facultativos por dia (vazio quando desligados). */
+  feriados?: Record<string, Feriado[]>;
 }
 
 /** Doze minicalendários do ano, com um ponto de cor nos dias que têm atividade. */
-export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, onEscolherMes, onEscolherDia, chaveHoje = null }: MinicalendarioAnoProps) {
+export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, onEscolherMes, onEscolherDia, chaveHoje = null, feriados = {} }: MinicalendarioAnoProps) {
   return (
     <ul className="ano-minis">
       {NOMES_MESES.map((nome, mes) => {
@@ -29,11 +32,14 @@ export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, 
           <span className="mini__grade" aria-hidden={onEscolherDia ? undefined : true}>
             {celulas.map((celula) => {
               const tarefas = tarefasPorDia[celula.chave] ?? [];
-              const classes = `mini__dia${celula.doMes ? '' : ' mini__dia--fora'}${celula.doMes && celula.chave === chaveHoje ? ' mini__dia--hoje' : ''}`;
+              const feriadosDia = celula.doMes ? (feriados[celula.chave] ?? []) : [];
+              const classes = `mini__dia${celula.doMes ? '' : ' mini__dia--fora'}${celula.doMes && celula.chave === chaveHoje ? ' mini__dia--hoje' : ''}${feriadosDia.length ? ' mini__dia--feriado' : ''}`;
+              const textoFeriado = feriadosDia.length ? `, ${rotuloFeriados(feriadosDia)}` : '';
               const conteudo = (
                 <>
                   {celula.doMes ? celula.dia : ''}
                   {celula.doMes && tarefas.length > 0 && <span className="mini__ponto" style={{ backgroundColor: tarefas[0].cor }} />}
+                  {feriadosDia.length > 0 && <span className="mini__feriado" aria-hidden="true" />}
                 </>
               );
               if (!onEscolherDia || !celula.doMes) {
@@ -48,7 +54,7 @@ export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, 
                   key={celula.chave}
                   type="button"
                   className={`${classes} mini__dia--botao`}
-                  aria-label={`${celula.dia} de ${NOMES_MESES[mes].toLowerCase()}, ${tarefas.length === 1 ? '1 tarefa' : `${tarefas.length} tarefas`}`}
+                  aria-label={`${celula.dia} de ${NOMES_MESES[mes].toLowerCase()}, ${tarefas.length === 1 ? '1 tarefa' : `${tarefas.length} tarefas`}${textoFeriado}`}
                   onClick={() => onEscolherDia(celula)}
                 >
                   {conteudo}

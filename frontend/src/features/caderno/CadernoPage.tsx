@@ -35,6 +35,8 @@ import {
 import { diaAoEscolherMes, faixaDaSemanaTexto, numeroDaSemana, passoDaVisao, tituloDaVisao, UNIDADE_DAS_SETAS } from './titulos';
 import { useUltimo } from './useUltimo';
 import { VisaoAno } from './visoes/VisaoAno';
+import { feriadosDoAno, indiceFeriados } from '../feriados/feriados';
+import { usePreferenciaFeriados } from '../feriados/usePreferenciaFeriados';
 import { VisaoDia } from './visoes/VisaoDia';
 import { useCentralizarItem, type AlvoBusca } from './useCentralizarItem';
 import { VisaoMes } from './visoes/VisaoMes';
@@ -83,6 +85,7 @@ function erroParaTexto(erro: unknown): string {
  */
 export function CadernoPage() {
   const { user, refreshUser } = useAuth();
+  const { ligado: feriadosLigados, alternar: alternarFeriados } = usePreferenciaFeriados(user?.id ?? null);
   useRecuperacaoDeRede(user?.id ?? null, refreshUser);
   const [params, setParams] = useSearchParams();
   // "Agora" acompanha o relógio, uma vez por minuto: a linha do dia e o "hoje" viram sozinhos na virada.
@@ -92,6 +95,11 @@ export function CadernoPage() {
   const { visao, data } = estado;
   const inicio: InicioSemana = user?.week_start === 1 ? 1 : INICIO_PADRAO;
   const civil = dataDeChave(data);
+  // Feriados do ano anterior ao seguinte, para a grade do mês e da semana que atravessam o ano.
+  const feriadosPorDia = useMemo(
+    () => (feriadosLigados ? indiceFeriados([-1, 0, 1].flatMap((d) => feriadosDoAno(civil.ano + d, user?.city ?? null))) : {}),
+    [feriadosLigados, civil.ano, user?.city],
+  );
   const hojeCivil = dataDeChave(hoje);
   const [janela, setJanela] = useState<Janela>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -408,6 +416,7 @@ export function CadernoPage() {
         }}
         onEscolherDia={(dia: DiaCalendario) => irPara({ visao: 'dia', data: chaveData(dia) })}
         chaveHoje={chaveHoje}
+        feriados={feriadosPorDia}
       />
     );
   } else if (visao === 'mes') {
@@ -421,6 +430,7 @@ export function CadernoPage() {
         itens={porDiaEsq}
         onEscolherDia={escolherDiaCivil}
         onMover={moverItem}
+        feriados={feriadosPorDia}
       />
     );
   } else if (visao === 'semana') {
@@ -432,6 +442,7 @@ export function CadernoPage() {
         itens={porDiaEsq}
         onEscolherDia={(dia) => escolherDiaCivil(dia)}
         onMover={moverItem}
+        feriados={feriadosPorDia}
       />
     );
   } else {
@@ -442,6 +453,7 @@ export function CadernoPage() {
         onAbrirDetalhe={abrirDetalhe}
         minutoFoco={minutoFoco}
         minutoAtual={minutoAtual}
+        feriados={feriadosPorDia[data]}
       />
     );
   }
@@ -466,6 +478,7 @@ export function CadernoPage() {
       itensDoDia={itensDoDia}
       diasDaSemana={metadeDir}
       itensDaSemana={porDiaEsq}
+      feriados={feriadosPorDia}
       chaveSelecionada={data}
       chaveHoje={chaveHoje}
       onEscolherDia={(dia) => escolherDiaCivil(dia)}
@@ -505,6 +518,9 @@ export function CadernoPage() {
             irPara({ visao: 'dia', data: novo.dia });
           }}
           admin={Boolean(user?.is_admin)}
+          feriadosLigados={feriadosLigados}
+          onAlternarFeriados={alternarFeriados}
+          hrefImprimir={`/imprimir?visao=${visao === 'ano' || visao === 'mes' || visao === 'semana' || visao === 'dia' ? visao : 'mes'}&data=${data}`}
           onCategorias={() => setJanela({ tipo: 'categorias' })}
           onSair={() => void sairDaConta.sair()}
         />

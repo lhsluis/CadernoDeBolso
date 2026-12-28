@@ -1,3 +1,4 @@
+import type { Feriado } from '../feriados/feriados';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ListaDia } from '../../components/caderno/ListaDia';
@@ -21,6 +22,8 @@ export interface PaginaDireitaProps {
   /** Metade da semana que fica nesta página. */
   diasDaSemana: DiaCalendario[];
   itensDaSemana: ItensPorDia<ItemDia>;
+  /** Feriados por dia (vazio quando desligados). */
+  feriados?: Record<string, Feriado[]>;
   chaveSelecionada: string;
   chaveHoje: string;
   onEscolherDia: (dia: DiaCalendario) => void;
@@ -66,6 +69,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
         <SemanaColunas
           dias={props.diasDaSemana}
           tarefasPorDia={props.itensDaSemana}
+          feriados={props.feriados}
           chaveSelecionada={props.chaveSelecionada}
           chaveHoje={props.chaveHoje}
           onEscolherDia={props.onEscolherDia}

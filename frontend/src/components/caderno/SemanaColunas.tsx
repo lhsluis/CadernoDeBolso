@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { NOMES_DIAS, type DiaCalendario } from '../../lib/calendario';
 import { useRef } from 'react';
 import { EtiquetaTarefa } from './EtiquetaTarefa';
+import { rotuloFeriados, type Feriado } from '../../features/feriados/feriados';
 import type { ItemCaderno, ItensPorDia } from './tipos';
 import './caderno.css';
 
@@ -15,6 +16,8 @@ export interface SemanaColunasProps<T extends ItemCaderno> {
   onEscolherDia: (dia: DiaCalendario) => void;
   /** Arrastar para outro dia (computador). */
   onMover?: (item: T, diaOrigem: string, diaDestino: string) => void;
+  /** Feriados e pontos facultativos por dia (vazio quando desligados). */
+  feriados?: Record<string, Feriado[]>;
 }
 
 /**
@@ -28,6 +31,7 @@ export function SemanaColunas<T extends ItemCaderno>({
   chaveHoje,
   onEscolherDia,
   onMover,
+  feriados = {},
 }: SemanaColunasProps<T>) {
   const arrastando = useRef<{ item: T; dia: string } | null>(null);
   const estilo = { '--colunas': dias.length } as CSSProperties;
@@ -39,7 +43,9 @@ export function SemanaColunas<T extends ItemCaderno>({
         const extras = lista.length - visiveis.length;
         const classes = ['semana__dia'];
         if (dia.chave === chaveHoje) classes.push('semana__dia--hoje');
-        const rotulo = `${NOMES_DIAS[dia.diaSemana]}, ${dia.dia}, ${lista.length === 1 ? '1 tarefa' : `${lista.length} tarefas`}`;
+        const feriadosDia = feriados[dia.chave] ?? [];
+        if (feriadosDia.length) classes.push('semana__dia--feriado');
+        const rotulo = `${NOMES_DIAS[dia.diaSemana]}, ${dia.dia}, ${lista.length === 1 ? '1 tarefa' : `${lista.length} tarefas`}${feriadosDia.length ? `, ${feriadosDia.some((f) => f.tipo === 'feriado') ? 'feriado' : 'ponto facultativo'}: ${rotuloFeriados(feriadosDia)}` : ''}`;
         return (
           <li key={dia.chave}>
             <button
@@ -63,6 +69,7 @@ export function SemanaColunas<T extends ItemCaderno>({
               <span className="semana__cabeca">
                 <span className="semana__nome">{NOMES_DIAS[dia.diaSemana].slice(0, 3)}</span>
                 <span className="semana__numero">{dia.dia}</span>
+                {feriadosDia.length > 0 && <span className="semana__feriado">{rotuloFeriados(feriadosDia)}</span>}
               </span>
               <span className="semana__etiquetas" aria-hidden="true">
                 {visiveis.map((tarefa) => (

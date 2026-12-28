@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { gradeDoMes, letrasDaSemana, NOMES_MESES, type DataCivil, type InicioSemana } from '../../lib/calendario';
 import { EtiquetaTarefa } from './EtiquetaTarefa';
 import type { ItemCaderno, ItensPorDia } from './tipos';
+import { nomeCurtoFeriado, rotuloFeriados, type Feriado } from '../../features/feriados/feriados';
 import './caderno.css';
 
 /** Etiquetas que cabem numa célula antes de medir a altura real. */
@@ -24,6 +25,8 @@ export interface GradeMesProps<T extends ItemCaderno> {
   onEscolherDia: (data: DataCivil) => void;
   /** Arrastar um item para outro dia (computador). Recebe o item, o dia de origem e o de destino. */
   onMover?: (item: T, diaOrigem: string, diaDestino: string) => void;
+  /** Feriados e pontos facultativos por dia (vazio quando desligados). */
+  feriados?: Record<string, Feriado[]>;
 }
 
 /**
@@ -40,6 +43,7 @@ export function GradeMes<T extends ItemCaderno>({
   tarefasPorDia,
   onEscolherDia,
   onMover,
+  feriados = {},
 }: GradeMesProps<T>) {
   const arrastando = useRef<{ item: T; dia: string } | null>(null);
   const celulas = gradeDoMes(ano, mes, inicio);
@@ -85,7 +89,9 @@ export function GradeMes<T extends ItemCaderno>({
           if (eHoje) classes.push('grade__dia--hoje');
 
           const quantidade = tarefas.length === 1 ? '1 tarefa' : `${tarefas.length} tarefas`;
-          const rotulo = `${celula.dia} de ${NOMES_MESES[celula.mes].toLowerCase()}${tarefas.length ? `, ${quantidade}` : ''}`;
+          const feriadosDia = feriados[celula.chave] ?? [];
+          if (feriadosDia.length && celula.doMes) classes.push('grade__dia--feriado');
+          const rotulo = `${celula.dia} de ${NOMES_MESES[celula.mes].toLowerCase()}${tarefas.length ? `, ${quantidade}` : ''}${feriadosDia.length ? `, ${feriadosDia.some((f) => f.tipo === 'feriado') ? 'feriado' : 'ponto facultativo'}: ${rotuloFeriados(feriadosDia)}` : ''}`;
 
           const renderizarEtiqueta = (tarefa: T) => (
             <span
@@ -120,6 +126,9 @@ export function GradeMes<T extends ItemCaderno>({
               }
             >
               <span className="grade__numero">{celula.dia}</span>
+              {feriadosDia.length > 0 && celula.doMes && (
+                <span className="grade__feriado" aria-hidden="true">{nomeCurtoFeriado(feriadosDia[0])}</span>
+              )}
               {tarefas.length > 0 && (
                 <>
                   <span className="grade__etiquetas" aria-hidden="true">
