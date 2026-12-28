@@ -1,0 +1,84 @@
+import { lazy, Suspense } from 'react';
+import { Outlet, Route, Routes } from 'react-router-dom';
+import { GuestOnly } from './components/GuestOnly';
+import { Layout } from './components/Cabecalho';
+import { RequireAuth } from './components/RequireAuth';
+import { CadastroPage } from './features/auth/CadastroPage';
+import { EntradaPage } from './features/auth/EntradaPage';
+import { TrocarSenhaPage } from './features/auth/TrocarSenhaPage';
+import { ConvitesPage } from './features/convites/ConvitesPage';
+import { CadernoPage } from './features/caderno/CadernoPage';
+import { PerfilPage } from './features/perfil/PerfilPage';
+import { PwaAtualizacao } from './features/pwa/PwaAtualizacao';
+import './App.css';
+
+// Página pública de amostra do caderno, carregada sob demanda e fora de RequireAuth.
+const AmostraPage = lazy(() => import('./features/amostra/AmostraPage'));
+// Ajuda carregada sob demanda; o chunk dela entra no precache (ver vite.config.ts) para abrir sem internet.
+const AjudaPage = lazy(() => import('./features/ajuda/AjudaPage'));
+
+function NaoEncontrado() {
+  return (
+    <main className="caderno">
+      <h1 className="caderno__titulo">Página não encontrada</h1>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+    <Routes>
+      <Route
+        path="/amostra"
+        element={
+          <Suspense fallback={null}>
+            <AmostraPage />
+          </Suspense>
+        }
+      />
+      <Route element={<GuestOnly><Outlet /></GuestOnly>}>
+        <Route path="/entrar" element={<EntradaPage />} />
+        <Route path="/cadastro" element={<CadastroPage />} />
+      </Route>
+      <Route
+        path="/trocar-senha"
+        element={
+          <RequireAuth trocaSenha>
+            <TrocarSenhaPage />
+          </RequireAuth>
+        }
+      />
+      {/* O caderno tem cabeçalho próprio (sem a barra do Layout). */}
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <CadernoPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route path="/perfil" element={<PerfilPage />} />
+        <Route path="/convites" element={<ConvitesPage />} />
+        <Route
+          path="/ajuda"
+          element={
+            <Suspense fallback={null}>
+              <AjudaPage />
+            </Suspense>
+          }
+        />
+      </Route>
+      <Route path="*" element={<NaoEncontrado />} />
+    </Routes>
+    <PwaAtualizacao />
+    </>
+  );
+}

@@ -1,0 +1,410 @@
+/* Seletor de cor em papel: popover no computador, folha inferior no celular. */
+
+.cor {
+  display: grid;
+  gap: var(--espaco-4);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.cor__previa {
+  border-radius: var(--raio-sm);
+  padding: var(--espaco-3) var(--espaco-4);
+  box-shadow: var(--sombra-papel);
+}
+
+.cor__previa-texto {
+  font-weight: 500;
+}
+
+.cor__area {
+  position: relative;
+  height: 128px;
+  border-radius: var(--raio);
+  border: 1px solid var(--linha-forte);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.cor__matiz {
+  position: relative;
+  height: 20px;
+  border-radius: var(--raio-pill);
+  border: 1px solid var(--linha-forte);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cor__alvo,
+.cor__alvo-matiz {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--papel-claro);
+  box-shadow: 0 0 0 1px var(--tinta-suave);
+}
+
+.cor__alvo {
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.cor__alvo-matiz {
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.cor__linha-hex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-3);
+}
+
+.cor__rotulo {
+  font-weight: 700;
+}
+
+.cor__campo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  flex: 1 1 140px;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-sm);
+  background: var(--papel-claro);
+  padding-left: var(--espaco-3);
+}
+
+.cor__prefixo {
+  color: var(--tinta-suave);
+}
+
+.cor__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--tinta);
+  text-transform: lowercase;
+  padding: 0 var(--espaco-2) 0 2px;
+}
+
+.cor__input:focus {
+  outline: none;
+}
+
+.cor__campo:focus-within {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.cor__input[aria-invalid='true'] {
+  color: var(--erro);
+}
+
+.cor__erro {
+  margin: 0;
+  flex-basis: 100%;
+  color: var(--erro);
+  font-size: 13px;
+}
+
+.cor__bloco {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.cor__titulo {
+  padding: 0;
+  margin-bottom: var(--espaco-2);
+  font-family: var(--fonte-titulo);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cor__prontas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espaco-1);
+}
+
+.cor__pronta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 50px;
+  padding: var(--espaco-1);
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cor__pronta[aria-checked='true'] {
+  border-color: var(--tinta);
+  background: var(--papel-claro);
+}
+
+.cor__pronta-bolinha {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(63 74 90 / 0.25);
+}
+
+.cor__pronta-nome {
+  text-align: center;
+  line-height: 1.15;
+  hyphens: auto;
+}
+
+.cor__minhas {
+  list-style: none;
+  margin: 0 0 var(--espaco-2);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
+.cor__minha {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-pill);
+  padding-right: 2px;
+  background: var(--papel-claro);
+}
+
+.cor__minha-usar {
+  width: 36px;
+  height: 36px;
+  margin: 3px;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(63 74 90 / 0.25);
+}
+
+.cor__minha-remover {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.cor__vazio {
+  margin: 0 0 var(--espaco-2);
+  color: var(--tinta-suave);
+}
+
+.cor__salvar {
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border: 1px solid var(--tinta-suave);
+  border-radius: var(--raio-pill);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cor__salvar:disabled {
+  border-color: var(--linha);
+  color: var(--tinta-suave);
+  cursor: default;
+}
+
+.cor button:focus-visible,
+.cor [role='slider']:focus-visible,
+.cor__input:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* Popover: no computador, painel em papel ancorado no gatilho. */
+.cor-popover {
+  position: relative;
+  display: inline-block;
+}
+
+.cor-popover__gatilho {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Amostra pequena da cor dentro do alvo de toque de 44 px */
+.cor-popover__gatilho::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--cor-gatilho);
+  box-shadow: 0 0 0 2px var(--papel-claro), 0 0 0 3px rgb(63 74 90 / 0.3);
+}
+
+.cor-popover__gatilho:focus-visible,
+.cor-popover__fechar:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.cor-popover__fundo {
+  display: none;
+}
+
+.cor-popover__painel {
+  position: absolute;
+  top: calc(100% + var(--espaco-2));
+  right: 0;
+  z-index: 20;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: var(--espaco-4);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  background: var(--papel-claro);
+  box-shadow: var(--sombra-elevada);
+  background-image: radial-gradient(circle at 1px 1px, rgb(63 74 90 / 0.1) 1px, transparent 0);
+  background-size: 20px 20px;
+  animation: cor-surgir var(--duracao) var(--curva) both;
+}
+
+.cor-popover__painel:focus {
+  outline: none;
+}
+
+.cor-popover__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--espaco-3);
+}
+
+.cor-popover__titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.cor-popover__fechar {
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes cor-surgir {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Celular: folha inferior com fundo escurecido de leve. */
+@media (max-width: 639px) {
+  .cor-popover {
+    position: static;
+  }
+
+  .cor-popover__fundo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(63 74 90 / 0.25);
+  }
+
+  .cor-popover__painel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 41;
+    width: 100%;
+    max-height: 82dvh;
+    border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+    padding-bottom: calc(var(--espaco-4) + env(safe-area-inset-bottom));
+    animation: cor-subir-folha var(--duracao) var(--curva) both;
+  }
+}
+
+@keyframes cor-subir-folha {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cor-popover__painel {
+    animation: none;
+  }
+}
+
+/* Seletor dentro do diálogo nativo: centrado no computador, folha inferior no celular. */
+.caderno-dialogo .cor-popover__painel--modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  z-index: 61;
+  transform: translate(-50%, -50%);
+  animation: none;
+  width: min(360px, calc(100vw - 32px));
+}
+
+@media (max-width: 639px) {
+  .caderno-dialogo .cor-popover__painel--modal {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+    max-height: 82dvh;
+    z-index: 61;
+  }
+}

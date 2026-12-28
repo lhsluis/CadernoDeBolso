@@ -1,0 +1,257 @@
+/* Componentes de interface: botões, campos, avisos e diálogos. Alvos de toque de 44 px. */
+
+.botao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--espaco-2) var(--espaco-5);
+  border-radius: var(--raio-pill);
+  border: 1.5px solid var(--tinta-suave);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    transform var(--duracao-rapida) var(--curva),
+    background-color var(--duracao-rapida);
+}
+
+.botao:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.botao--primario {
+  background: var(--salvia);
+  border-color: var(--tinta-suave);
+  color: var(--tinta);
+  box-shadow: var(--sombra-papel);
+}
+
+.botao--papel {
+  background: var(--papel-claro);
+  color: var(--tinta);
+}
+
+.botao--perigo {
+  background: var(--rosa-cha);
+  border-color: var(--erro);
+  color: var(--tinta);
+}
+
+.botao--carregando {
+  cursor: progress;
+}
+
+.botao__giro {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: girar 0.8s linear infinite;
+}
+
+.campo {
+  display: grid;
+  gap: var(--espaco-1);
+}
+
+.campo__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+}
+
+.campo__rotulo {
+  font-weight: 500;
+  color: var(--tinta);
+}
+
+.campo__input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--espaco-2) var(--espaco-3);
+  font-size: 16px; /* iOS não dá zoom com 16 px */
+  background: var(--papel-claro);
+  color: var(--tinta);
+  border: 1.5px solid var(--linha-forte);
+  border-radius: var(--raio-sm);
+  transition: border-color var(--duracao-rapida);
+}
+
+.campo__input::placeholder {
+  color: var(--tinta-suave);
+  opacity: 0.7;
+}
+
+.campo__input:focus-visible {
+  border-color: var(--tinta-suave);
+}
+
+.campo__input[aria-invalid='true'] {
+  border-color: var(--erro);
+  background: #fbeee9;
+}
+
+.campo__mostrar {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--espaco-2);
+  background: none;
+  border: none;
+  color: var(--tinta-suave);
+  text-decoration: underline;
+  font-size: 0.875rem;
+}
+
+.campo__dica,
+.campo__erro {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.campo__dica {
+  color: var(--tinta-suave);
+}
+
+.campo__erro {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+.aviso {
+  padding: var(--espaco-3) var(--espaco-4);
+  border-radius: var(--raio);
+  border: 1px solid var(--linha-forte);
+  background: var(--papel-claro);
+  font-size: 0.9375rem;
+}
+
+.aviso--erro {
+  border-color: var(--erro);
+  background: #fbeee9;
+  color: var(--tinta);
+}
+
+.aviso--sucesso {
+  background: #eef5ea;
+  border-color: var(--salvia);
+}
+
+.aviso--info {
+  background: #e9f3f7;
+  border-color: var(--ceu);
+}
+
+.dialogo {
+  width: min(92vw, 420px);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-lg);
+  padding: var(--espaco-6);
+  color: var(--tinta);
+  box-shadow: var(--sombra-elevada);
+}
+
+.dialogo::backdrop {
+  background: rgb(63 74 90 / 0.35);
+}
+
+.dialogo[open] {
+  animation: surgir var(--duracao) var(--curva) both;
+}
+
+.dialogo__corpo {
+  margin: var(--espaco-3) 0 var(--espaco-5);
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.dialogo__acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Aviso discreto de falta de internet (linha fina, sem competir com a página). */
+.aviso-offline {
+  /* Uma linha só, com margem dos dois lados (no celular cabe em 375 px). */
+  margin: var(--espaco-2) var(--espaco-3) 0;
+  padding: 4px 12px;
+  border-radius: var(--raio-pill);
+  background: #e9f3f7;
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Aviso de versão nova do app (fixo embaixo, sem cobrir a barra do celular). */
+.pwa-atualizacao {
+  position: fixed;
+  left: var(--espaco-3);
+  right: var(--espaco-3);
+  bottom: max(var(--espaco-3), env(safe-area-inset-bottom));
+  z-index: 50;
+  max-width: 420px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2) var(--espaco-3);
+  padding: var(--espaco-3) var(--espaco-4);
+  border-radius: var(--raio);
+  border: 1px solid var(--linha-forte);
+  background: var(--papel-claro);
+  box-shadow: var(--sombra-elevada);
+}
+
+.pwa-atualizacao p {
+  margin: 0;
+  color: var(--tinta);
+}
+
+.pwa-atualizacao__acoes {
+  display: flex;
+  gap: var(--espaco-2);
+}
+
+.pwa-atualizacao__atualizar,
+.pwa-atualizacao__fechar {
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border-radius: var(--raio-pill);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pwa-atualizacao__atualizar {
+  border: 1px solid var(--tinta);
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.pwa-atualizacao__fechar {
+  border: 1px solid var(--linha-forte);
+  background: transparent;
+  color: var(--tinta);
+}

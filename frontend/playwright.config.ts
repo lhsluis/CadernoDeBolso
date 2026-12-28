@@ -1,0 +1,97 @@
+import { defineConfig } from '@playwright/test';
+
+// Porta do Flask de teste. Padrão 5055; E2E_PORT permite trocar se estiver ocupada.
+const PORTA = Number(process.env.E2E_PORT ?? 5055);
+
+// Os testes rodam contra o Flask real (backend/) servindo frontend/dist. Ver e2e/global-setup.ts.
+// Dois projetos, cada um com um IP de cliente próprio (X-Forwarded-For, só no ambiente de teste com
+// TRUST_PROXY=true), para o limite de 3 cadastros e 5 logins por minuto não se misturar entre eles.
+export default defineConfig({
+  testDir: './e2e',
+  // Capturas ficam fora da suíte padrão: só rodam com --project=capturas.
+  testIgnore: /capturas\.spec\.ts/,
+  globalSetup: './e2e/global-setup.ts',
+  globalTeardown: './e2e/global-teardown.ts',
+  workers: 3,
+  fullyParallel: true,
+  retries: 0,
+  // Testes curtos: a suíte do caderno roda em paralelo (um usuário por worker). Roteiros longos sobem o limite no próprio teste.
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  reporter: [['list']],
+  use: {
+    baseURL: `http://127.0.0.1:${PORTA}`,
+    channel: 'chrome',
+    actionTimeout: 5_000,
+    navigationTimeout: 10_000,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    {
+      // Página de Ajuda: 1366x768 e 375x812.
+      name: 'ajuda',
+      testMatch: /ajuda\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.40' } },
+    },
+    {
+      name: 'ajuda-celular',
+      testMatch: /ajuda\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.41' } },
+    },
+    {
+      name: 'computador',
+      testMatch: /roteiro\.spec\.ts/,
+      testIgnore: /capturas\.spec\.ts/,
+      use: {
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: 'caderno',
+      testMatch: /(caderno|adesivos|cenas)\.spec\.ts/,
+      testIgnore: /capturas\.spec\.ts/,
+      use: {
+        viewport: { width: 1366, height: 768 },
+        extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.30' },
+      },
+    },
+    {
+      // Capturas das quatro larguras: fora da suíte padrão (npm run capturas).
+      name: 'capturas',
+      testMatch: /capturas\.spec\.ts/,
+      testIgnore: [],
+      use: { viewport: { width: 1366, height: 768 } },
+    },
+    {
+      // Segurança da conta (2FA e passkeys): IP por teste, sem cabeçalho fixo. Dois tamanhos para as capturas.
+      name: 'seguranca',
+      testMatch: /(seguranca|redefinicao)\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 } },
+    },
+    {
+      name: 'seguranca-celular',
+      testMatch: /(seguranca|redefinicao)\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 } },
+    },
+    {
+      // PWA: instalação, casca offline, leitura guardada, bloqueio ao salvar sem rede e limpeza ao sair.
+      name: 'pwa',
+      testMatch: /pwa\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 } },
+    },
+    {
+      // Troca o sw.js do build: roda sozinho, depois dos outros projetos.
+      name: 'pwa-atualizacao',
+      testMatch: /pwa-atualizacao\.spec\.ts/,
+      dependencies: ['computador', 'caderno', 'celular', 'pwa', 'seguranca', 'seguranca-celular'],
+      use: { viewport: { width: 1366, height: 768 } },
+    },
+    {
+      name: 'celular',
+      testMatch: /celular\.spec\.ts/,
+      testIgnore: /capturas\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 } },
+    },
+  ],
+});

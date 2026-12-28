@@ -1,0 +1,18 @@
+# Configuração do gitleaks (job "Segurança" do CI). Herda as regras padrão e libera só valores
+# FICTÍCIOS que ficam no repositório de propósito (documentação, exemplos e testes).
+title = "Caderno de Bolso"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exemplos e comandos de geração em comentários (nenhum valor real)"
+regexes = [
+  '''secrets\.token_hex\(32\)''',
+]
+
+[[allowlists]]
+description = "Senhas fictícias dos testes do backend (nunca usadas em produção)"
+regexes = [
+  '''(Senha-Forte-123|Outra-Senha-456|Nova-Senha-456)''',
+]

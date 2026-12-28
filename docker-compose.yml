@@ -1,0 +1,53 @@
+# Caderno de Bolso no Synology (Container Manager → Projeto → esta pasta).
+# Guia passo a passo: docs/deploy-synology.md. Variáveis: .env.example (copie para .env e preencha).
+# O site e a API sobem num container só. A porta fica presa ao localhost do NAS: só o proxy reverso do DSM alcança.
+name: caderno-de-bolso
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # A tag "local" é a imagem que você acabou de construir. Para voltar a uma versão anterior, ver o guia.
+    image: caderno-de-bolso:${VERSAO_IMAGEM:-local}
+    container_name: caderno-de-bolso
+    # Usuário do Synology dono das pastas de dados (padrão admin = 1026:100). Ver .env.example.
+    user: "${PUID:-1026}:${PGID:-100}"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY no .env (ver .env.example)}
+      # Atrás do proxy reverso do DSM: confia em X-Forwarded-For/Proto de 1 salto.
+      TRUST_PROXY: "true"
+      TRUST_PROXY_HOPS: "1"
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
+      WEATHER_ENABLED: ${WEATHER_ENABLED:-true}
+      # Sem diretório pessoal para o usuário sem nome: alguns caminhos do Python olham o HOME.
+      HOME: /tmp
+    ports:
+      # 127.0.0.1: só o próprio NAS alcança (o proxy do DSM). Nada sai para a rede local nem para a internet.
+      - "${PORTA_BIND:-127.0.0.1}:${PORTA_HTTP:-8090}:8000"
+    volumes:
+      # Banco (WAL) e backups: pastas do projeto por padrão. Caminho absoluto no NAS também serve.
+      - ${BANCO_DIR:-./dados/banco}:/data/banco
+      - ${BACKUP_DIR:-./dados/backups}:/data/backups
+    # Sistema de arquivos só de leitura. Escrita só nos volumes acima e em /tmp (tmpfs, some ao reiniciar).
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Limites modestos: ~1 processo Python + SQLite. Medidos em repouso (ver docs/deploy-synology.md).
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: "1.0"
+    pids_limit: 100
+    restart: unless-stopped
+    logging: *default-logging

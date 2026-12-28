@@ -1,0 +1,52 @@
+# Arquivos privados do assistente e da máquina (nunca sobem)
+CLAUDE.md
+.claude/
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Ambientes virtuais e dependências
+.venv/
+venv/
+node_modules/
+
+# Banco e dados locais (SQLite de dev, WAL, backups)
+instance/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+/data/
+backups/
+# Pastas de dados do deploy Docker (banco e backups locais). Ancorada na raiz: não ignora frontend/src/features/caderno/dados/
+/dados/
+
+# Exports de dados de usuário (contêm dados pessoais)
+*export*.json
+
+# Build e cache
+dist/
+build/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+*.tsbuildinfo
+.vite/
+*.log
+
+# IDEs e arquivos do sistema
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini

@@ -1,0 +1,435 @@
+/* Página de Ajuda: caderno à parte. Celular primeiro: índice em uma linha rolável (sem rolar a página
+   na lateral). Computador: índice fixo ao lado e texto com largura confortável. Guias recolhidos por pergunta. */
+
+.ajuda {
+  --ajuda-folha: var(--papel-claro);
+  --ajuda-pauta: rgb(63 74 90 / 0.09);
+  min-height: 100dvh;
+  padding: var(--espaco-4) var(--espaco-4) var(--espaco-12);
+  background:
+    linear-gradient(90deg, rgb(63 74 90 / 0.06) 1px, transparent 1px) 0 0 / 28px 100%,
+    var(--papel-mesa);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+.ajuda__capa {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--espaco-5);
+  border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+  background: var(--ajuda-folha);
+  box-shadow: var(--sombra-papel);
+  border-top: 10px solid var(--capa);
+}
+
+.ajuda__kicker {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tinta-suave);
+}
+
+.ajuda__titulo {
+  margin: var(--espaco-1) 0 var(--espaco-2);
+  font-family: var(--fonte-titulo);
+  font-size: clamp(34px, 6vw, 52px);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.ajuda__lead {
+  margin: 0 0 var(--espaco-4);
+  max-width: 60ch;
+  color: var(--tinta-suave);
+}
+
+.ajuda__busca {
+  display: grid;
+  gap: var(--espaco-1);
+  max-width: 520px;
+}
+
+.ajuda__busca-rotulo {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ajuda__busca-campo {
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-sm);
+  background: #fff;
+  color: var(--tinta);
+  font: inherit;
+}
+
+.ajuda__busca-campo:focus-visible,
+.ajuda__aba:focus-visible,
+.ajuda__pergunta:focus-visible,
+.ajuda__resultado:focus-visible,
+.ajuda__sugestao:focus-visible,
+.ajuda__abrir:focus-visible,
+.ajuda__rodape a:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.ajuda__corpo {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Celular: índice em uma linha que rola dentro de si mesma. */
+.ajuda__abas {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 calc(var(--espaco-4) * -1);
+  padding: var(--espaco-3) var(--espaco-4) 0;
+  background: var(--papel-mesa);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.ajuda__abas ol {
+  display: flex;
+  gap: var(--espaco-1);
+  margin: 0;
+  padding: 0 0 var(--espaco-2);
+  list-style: none;
+  width: max-content;
+}
+
+.ajuda__aba {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border-radius: var(--raio-sm) var(--raio-sm) 0 0;
+  background: var(--manteiga);
+  color: var(--tinta);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: var(--sombra-papel);
+}
+
+.ajuda__abas li:nth-child(4n + 2) .ajuda__aba { background: var(--pessego); }
+.ajuda__abas li:nth-child(4n + 3) .ajuda__aba { background: var(--ceu); }
+.ajuda__abas li:nth-child(4n + 4) .ajuda__aba { background: var(--lavanda); }
+
+.ajuda__conteudo {
+  min-width: 0;
+  max-width: 760px;
+  margin-top: var(--espaco-5);
+}
+
+.ajuda__secao {
+  margin-bottom: var(--espaco-6);
+  padding: var(--espaco-5);
+  background: var(--ajuda-folha);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-papel);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--ajuda-pauta) 31px 32px);
+  scroll-margin-top: 72px;
+}
+
+.ajuda__secao-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.ajuda__secao-intro {
+  margin: var(--espaco-1) 0 var(--espaco-4);
+  color: var(--tinta-suave);
+}
+
+.ajuda__bloco {
+  margin-top: var(--espaco-5);
+  scroll-margin-top: 72px;
+}
+
+.ajuda__bloco-titulo {
+  margin: 0 0 var(--espaco-2);
+  font-family: var(--fonte-titulo);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.ajuda__guia {
+  border-top: 2px dashed var(--linha-forte);
+  scroll-margin-top: 72px;
+}
+
+.ajuda__pergunta {
+  display: block;
+  min-height: 44px;
+  padding: var(--espaco-2) 28px var(--espaco-2) 0;
+  position: relative;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ajuda__pergunta::-webkit-details-marker {
+  display: none;
+}
+
+.ajuda__pergunta::after {
+  content: '+';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.ajuda__guia[open] > .ajuda__pergunta::after {
+  content: '\2212';
+}
+
+.ajuda__passos,
+.ajuda__passos-mao {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: passo;
+}
+
+.ajuda__passos {
+  padding-bottom: var(--espaco-2);
+}
+
+.ajuda__passos li,
+.ajuda__passos-mao li {
+  position: relative;
+  counter-increment: passo;
+  padding: var(--espaco-1) 0 var(--espaco-1) 40px;
+  margin-bottom: var(--espaco-2);
+}
+
+.ajuda__passos li::before,
+.ajuda__passos-mao li::before {
+  content: counter(passo);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--tinta);
+  border-radius: 50% 46% 52% 44%;
+  font-family: var(--fonte-titulo);
+  font-size: 17px;
+  line-height: 1;
+  background: var(--papel);
+}
+
+.ajuda__passos-mao {
+  margin-bottom: var(--espaco-4);
+}
+
+.ajuda__abrir {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 var(--espaco-3);
+  padding: 0 var(--espaco-4);
+  border: 2px solid var(--tinta);
+  border-radius: var(--raio-sm);
+  background: var(--salvia);
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ajuda__itens {
+  display: grid;
+  gap: var(--espaco-3);
+  margin: 0;
+}
+
+.ajuda__item {
+  padding: var(--espaco-3) var(--espaco-4);
+  border-radius: var(--raio-sm);
+  border-left: 4px solid var(--couro);
+  background: var(--papel);
+}
+
+.ajuda__item dt {
+  margin: 0 0 var(--espaco-1);
+  font-weight: 700;
+}
+
+.ajuda__item dd {
+  margin: 0;
+}
+
+.ajuda__resultados,
+.ajuda__vazio {
+  padding: var(--espaco-5);
+  border-radius: var(--raio);
+  background: var(--ajuda-folha);
+  box-shadow: var(--sombra-papel);
+}
+
+.ajuda__lista-resultados {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--espaco-2);
+}
+
+.ajuda__resultado {
+  display: grid;
+  gap: 2px;
+  padding: var(--espaco-3);
+  border-radius: var(--raio-sm);
+  background: var(--papel);
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.ajuda__resultado-secao {
+  font-size: 12px;
+  color: var(--tinta-suave);
+}
+
+.ajuda__resultado-titulo {
+  font-weight: 700;
+}
+
+.ajuda__resultado-trecho {
+  font-size: 14px;
+  color: var(--tinta-suave);
+}
+
+.ajuda__vazio p {
+  margin: 0 0 var(--espaco-2);
+}
+
+.ajuda__sugestoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ajuda__sugestao {
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border: 1px dashed var(--tinta);
+  border-radius: var(--raio-pill);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ajuda__rodape {
+  margin: var(--espaco-6) 0 0;
+  color: var(--tinta-suave);
+  font-size: 14px;
+}
+
+.ajuda__rodape a {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+/* Computador: índice fixo ao lado, texto com largura confortável. */
+@media (min-width: 1024px) {
+  .ajuda__corpo {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--espaco-6);
+    align-items: start;
+  }
+
+  .ajuda__abas {
+    position: sticky;
+    top: var(--espaco-4);
+    margin: 0;
+    padding: var(--espaco-4) 0 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .ajuda__abas ol {
+    flex-direction: column;
+    width: auto;
+  }
+
+  .ajuda__aba {
+    width: 100%;
+    justify-content: flex-start;
+    border-radius: var(--raio-sm);
+    transform: none;
+  }
+
+  .ajuda__conteudo {
+    margin-top: var(--espaco-5);
+  }
+
+  .ajuda__secao {
+    padding: var(--espaco-4);
+    margin-bottom: var(--espaco-5);
+  }
+
+  /* Guias fechados lado a lado: a lista de perguntas fica metade da altura. */
+  .ajuda__bloco {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--espaco-6);
+    align-items: start;
+  }
+
+  .ajuda__bloco-titulo {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ajuda * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .ajuda {
+    background: #fff;
+    padding: 0;
+  }
+
+  .ajuda__abas,
+  .ajuda__busca,
+  .ajuda__abrir,
+  .ajuda__rodape {
+    display: none;
+  }
+
+  .ajuda__pergunta::after {
+    content: none;
+  }
+
+  .ajuda__secao,
+  .ajuda__capa {
+    box-shadow: none;
+    background-image: none;
+    break-inside: avoid-page;
+  }
+}

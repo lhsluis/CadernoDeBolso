@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caderno de Bolso · Roadmap</title>
+<style>
+:root{
+  --papel:#FBF6EA;
+  --papel-claro:#FFFDF6;
+  --mesa:#E8E1CF;
+  --tinta:#3F4A5A;
+  --tinta-suave:#5E6878;
+  --pontilhado:#D8CFBB;
+  --salvia:#A9C5A0;
+  --pessego:#F3C6A8;
+  --rosa:#E9B7BE;
+  --ceu:#B5D3E0;
+  --lavanda:#C9BFE0;
+  --manteiga:#F2DE9B;
+  --f-texto:"Zen Maru Gothic","Klee One","Segoe UI Rounded","Nunito","Trebuchet MS","Segoe Print","Comic Sans MS",Georgia,serif;
+  --f-titulo:"Klee One","Segoe Print","Bradley Hand","Comic Sans MS","Zen Maru Gothic",Georgia,serif;
+  --f-num:"Consolas","Cascadia Mono","Courier New",monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-width:0;color:var(--tinta);font-family:var(--f-texto);font-size:1rem;line-height:1.55;
+  background-color:var(--mesa);
+  overflow-x:hidden;
+}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+h1,h2{font-family:var(--f-titulo);font-weight:600;color:var(--tinta);margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(2.2rem,8vw,3.6rem);line-height:1.1}
+h2{font-size:1.6rem;margin-bottom:14px}
+:focus-visible{outline:3px solid var(--tinta);outline-offset:3px;border-radius:4px}
+
+/* caderno */
+.caderno{
+  position:relative;max-width:1040px;margin:20px auto;min-width:0;
+  padding:36px 26px 40px 62px;
+  background-color:var(--papel);
+  background-image:radial-gradient(var(--pontilhado) 1px,transparent 1.3px);
+  background-size:20px 20px;
+  border-radius:6px 14px 12px 8px;
+  box-shadow:0 1px 0 rgba(63,74,90,.08),0 10px 24px -14px rgba(63,74,90,.35);
+}
+/* furos da espiral */
+.caderno::before{
+  content:"";position:absolute;left:14px;top:0;bottom:0;width:18px;
+  background-image:radial-gradient(circle,var(--mesa) 0 5px,transparent 5.5px);
+  background-size:18px 56px;background-repeat:repeat-y;background-position:center 28px;
+  pointer-events:none;
+}
+/* margem */
+.caderno::after{
+  content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;
+  background:rgba(233,183,190,.85);pointer-events:none;
+}
+.pagina{min-width:0}
+
+/* cabeçalho e ilustração */
+.topo{position:relative;padding-bottom:20px;margin-bottom:6px;border-bottom:2px dotted var(--pontilhado)}
+.paisagem{display:block;width:100%;height:auto;max-height:190px;margin:-8px 0 10px}
+.kicker{margin:0 0 2px;color:var(--tinta-suave);font-style:italic}
+.atualizado{margin:6px 0 0;color:var(--tinta-suave)}
+
+/* progresso */
+.resumo{margin:24px 0 4px}
+.resumo-linha{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
+.pct{font-family:var(--f-num);font-size:clamp(2.8rem,11vw,4.2rem);line-height:1;color:var(--tinta)}
+.legenda{margin:0;color:var(--tinta-suave);font-size:.95rem;text-align:left}
+.barra{
+  display:block;position:relative;height:16px;margin-top:12px;overflow:hidden;
+  background:#F1EADA;border:1.5px solid rgba(63,74,90,.35);border-radius:10px 12px 9px 11px;
+}
+.barra i{display:block;height:100%;width:0;background:var(--salvia);border-radius:0 8px 8px 0;transition:width 1s ease-out}
+.barra.fina{height:10px;margin-top:0;border-width:1px}
+
+/* linha do tempo */
+.linha{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0}
+.etapa{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;padding:0 0 18px}
+.etapa::before{content:"";position:absolute;left:11px;top:24px;bottom:0;width:0;border-left:2px dotted var(--pontilhado)}
+.etapa:last-child::before{display:none}
+.no{width:22px;height:22px;margin-top:2px;border:2px solid var(--tinta);border-radius:50% 46% 52% 48%;background:var(--papel-claro)}
+.est-concluida .no{background:var(--salvia)}
+.est-andamento .no{background:linear-gradient(90deg,var(--pessego) 50%,var(--papel-claro) 50%)}
+.est-planejada .no{background:var(--ceu)}
+.rotulo{display:block;min-width:0;overflow-wrap:anywhere}
+.rotulo b{display:block;font-weight:400;font-family:var(--f-num);font-size:.8rem;color:var(--tinta-suave)}
+.etapa-texto{display:block;min-width:0}
+.sit{display:block;font-size:.85rem;color:var(--tinta-suave);white-space:nowrap}
+
+/* decisões */
+.decisoes{margin-top:34px;padding:18px 20px 14px;background:var(--papel-claro);border:1.5px dashed rgba(63,74,90,.35);border-radius:14px 10px 16px 12px}
+.decisoes ul{margin:0;padding:0 0 0 1.2em}
+.decisoes li{margin:0 0 6px;overflow-wrap:anywhere}
+
+/* secoes */
+.secao{margin-top:40px}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.filtro{
+  font:inherit;font-size:.9rem;color:var(--tinta);background:var(--papel-claro);cursor:pointer;
+  border:1.5px solid rgba(63,74,90,.4);border-radius:999px 14px 999px 16px;padding:5px 14px;
+}
+.filtro:hover{border-color:var(--tinta)}
+.filtro[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--papel)}
+.filtro:focus-visible{outline-offset:2px}
+
+/* cartões de fase */
+.fase{
+  position:relative;margin:22px 0 0;padding:0;background:var(--papel-claro);
+  border:1.5px solid rgba(63,74,90,.3);border-radius:16px 12px 18px 10px;
+  box-shadow:3px 4px 0 rgba(63,74,90,.07);
+}
+/* washi tape */
+.fase::before,.fase::after{
+  content:"";position:absolute;width:84px;height:24px;top:-12px;z-index:1;opacity:.85;pointer-events:none;
+  background:repeating-linear-gradient(45deg,rgba(169,197,160,.8) 0 7px,rgba(255,253,246,.55) 7px 11px);
+  clip-path:polygon(0 8%,6% 0,12% 10%,20% 0,28% 8%,36% 0,44% 10%,52% 0,60% 8%,68% 0,76% 10%,84% 0,92% 8%,100% 0,100% 100%,92% 90%,84% 100%,76% 90%,68% 100%,60% 90%,52% 100%,44% 90%,36% 100%,28% 90%,20% 100%,12% 90%,6% 100%,0 92%);
+}
+.fase::before{left:22px;transform:rotate(-4deg)}
+.fase::after{right:26px;transform:rotate(3deg);background:repeating-linear-gradient(-45deg,rgba(233,183,190,.85) 0 7px,rgba(255,253,246,.55) 7px 11px)}
+.fase.est-andamento::before{background:repeating-linear-gradient(45deg,rgba(243,198,168,.9) 0 7px,rgba(255,253,246,.55) 7px 11px)}
+.fase.est-planejada::before{background:repeating-linear-gradient(45deg,rgba(181,211,224,.9) 0 7px,rgba(255,253,246,.55) 7px 11px)}
+
+.fase > summary{
+  list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;
+  padding:18px 18px 14px;border-radius:16px 12px 0 0;
+}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";grid-column:2;grid-row:1 / span 4;align-self:center;font-family:var(--f-num);font-size:1.5rem;line-height:1;color:var(--tinta)}
+details[open] > summary::after{content:"\2212"}
+.fase-topo{grid-column:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fase-nome{grid-column:1;font-family:var(--f-titulo);font-size:1.35rem;font-weight:600;overflow-wrap:anywhere}
+.fase-barra{grid-column:1;display:flex;align-items:center;gap:10px}
+.fase-barra .barra{flex:1;margin:0}
+.fase-barra .num{min-width:3.2ch;text-align:right;font-size:.9rem}
+.data{font-size:.85rem;color:var(--tinta-suave)}
+
+/* selos (texto escuro sobre pastel) */
+.selo,.selo-item{
+  display:inline-block;font-size:.78rem;line-height:1.2;padding:3px 10px;white-space:nowrap;
+  border:1px solid rgba(63,74,90,.35);border-radius:999px 12px 999px 12px;color:var(--tinta);background:var(--papel-claro);
+}
+.est-concluida .selo{background:var(--salvia)}
+.est-andamento .selo{background:var(--pessego)}
+.est-planejada .selo{background:var(--ceu)}
+
+/* itens */
+.itens{list-style:none;margin:0;padding:6px 18px 12px;border-top:1.5px dotted var(--pontilhado)}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dotted var(--pontilhado)}
+.item:last-child{border-bottom:0}
+.marca{
+  flex:0 0 22px;width:22px;height:22px;margin-top:2px;position:relative;
+  border:2px solid var(--tinta);border-radius:4px 6px 4px 7px / 6px 4px 7px 5px;background:var(--papel-claro);
+  box-shadow:1px 1px 0 rgba(63,74,90,.22);
+}
+.corpo{min-width:0;flex:1}
+.txt{display:inline;overflow-wrap:anywhere}
+.det{margin:2px 0 0;font-size:.88rem;color:var(--tinta-suave)}
+.item .selo-item{margin-top:2px}
+.st-feito .marca{background:var(--salvia)}
+.st-feito .marca::after{
+  content:"";position:absolute;left:6px;top:0;width:7px;height:13px;
+  border-right:2.5px solid var(--tinta);border-bottom:2.5px solid var(--tinta);transform:rotate(42deg);
+}
+/* risco de lápis nos feitos */
+.st-feito .txt{
+  background-image:linear-gradient(rgba(63,74,90,.55),rgba(63,74,90,.55));
+  background-size:100% 2px;background-repeat:no-repeat;background-position:0 58%;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+.st-andamento .marca{background:linear-gradient(90deg,var(--pessego) 50%,var(--papel-claro) 50%)}
+.st-bloqueado .marca{background:var(--rosa)}
+.st-bloqueado .selo-item{background:var(--rosa)}
+.st-andamento .selo-item{background:var(--pessego)}
+.st-feito .selo-item{background:var(--salvia)}
+.st-pendente .selo-item{background:var(--lavanda)}
+.vazio{padding:14px 0;color:var(--tinta-suave);font-style:italic}
+
+/* histórico */
+.hist{list-style:none;margin:0;padding:0}
+.hist li{position:relative;padding:0 0 12px 18px;margin:0 0 6px;border-left:2px dotted var(--pontilhado)}
+.hist li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--lavanda);border:1.5px solid var(--tinta)}
+.hist time{display:block;font-family:var(--f-num);font-size:.85rem;color:var(--tinta-suave)}
+.hist p{margin:0;overflow-wrap:anywhere}
+
+footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);font-size:.88rem;color:var(--tinta-suave);overflow-wrap:anywhere}
+
+/* entrada suave, sem movimento se o sistema pedir */
+@keyframes subir{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.entra{animation:subir .6s ease-out both;animation-delay:var(--d,0ms)}
+
+/* telas largas: linha do tempo horizontal */
+@media (min-width:720px){
+  .caderno{padding:44px 40px 46px 72px}
+  .caderno::after{left:56px}
+  .caderno::before{left:18px}
+  .linha{display:flex;margin-top:18px}
+  .etapa{display:block;flex:1 1 0;min-width:0;padding:34px 6px 0;text-align:center}
+  .etapa::before{left:0;right:0;top:10px;bottom:auto;width:auto;height:0;border-left:0;border-top:2px dotted var(--pontilhado)}
+  .etapa:first-child::before{left:50%}
+  .etapa:last-child::before{display:block;right:50%;left:0}
+  .no{position:absolute;top:0;left:50%;margin:0 0 0 -11px}
+  .rotulo b{font-size:.78rem}
+  .sit{font-size:.8rem;white-space:normal}
+  .fase-nome{font-size:1.45rem}
+}
+@media (max-width:420px){
+  body{background-color:var(--mesa)}
+  .caderno{margin:0;border-radius:0;padding:26px 14px 30px 40px;box-shadow:none}
+  .caderno::before{left:8px;width:14px;background-size:14px 46px;background-position:center 22px}
+  .caderno::after{left:30px}
+  .itens{padding:4px 12px 8px}
+  .fase > summary{padding:16px 14px 12px}
+  .decisoes{padding:14px 14px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- DADOS: edite à mão. Toda a página é renderizada a partir deste bloco.
+     fases[].status: "concluida" | "andamento" | "planejada"
+     itens[].status: "feito" | "andamento" | "bloqueado" | "pendente"  (progresso: feito=1, andamento=0.5, bloqueado e pendente=0)
+     historico: qualquer ordem; a página exibe da mais recente para a mais antiga.
+     Os itens e status devem ser idênticos aos do ROADMAP.md. -->
+<script type="application/json" id="dados">
+{
+  "projeto": "Caderno de Bolso",
+  "atualizado_em": "2026-12-28",
+  "decisoes": [
+    "Banco: SQLite em modo WAL, num volume do NAS.",
+    "Containers: 1 só. O Flask serve também o site, atrás do proxy HTTPS do DSM.",
+    "Nome definitivo: Caderno de Bolso (2026-12-28).",
+    "Convite: código XXXX-XXXX-XXXX de uso único; vale 7 dias pela tela e 30 minutos pela linha de comando.",
+    "Sessão de 30 dias.",
+    "Domínio: AINDA A DEFINIR (necessário para passkey e deploy)."
+  ],
+  "fases": [
+    {
+      "id": "0",
+      "nome": "Fundação",
+      "status": "concluida",
+      "itens": [
+        {
+          "texto": "Git iniciado no repositório",
+          "status": "feito"
+        },
+        {
+          "texto": "Arquivos de repositório: .gitignore, .gitattributes e .editorconfig",
+          "status": "feito"
+        },
+        {
+          "texto": "ROADMAP.md e roadmap.html, painel de evolução autocontido, no modelo de outro projeto",
+          "status": "feito"
+        },
+        {
+          "texto": "README.md com o estado atual do projeto",
+          "status": "feito"
+        },
+        {
+          "texto": "Esqueleto do backend: Flask, SQLAlchemy, Alembic e Pydantic, com camadas routes, services e domain",
+          "status": "feito"
+        },
+        {
+          "texto": "Esqueleto do frontend: React, Vite e TypeScript, com CSS próprio",
+          "status": "feito"
+        },
+        {
+          "texto": "start.ps1 para rodar localmente (API 5010, site 5183)",
+          "status": "feito"
+        },
+        {
+          "texto": "Licença do projeto: MIT com Commons Clause",
+          "status": "feito"
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "nome": "Acesso",
+      "status": "concluida",
+      "itens": [
+        {
+          "texto": "Backend de convites e login: código de uso único consumido na mesma transação do cadastro; primeiro convite e primeiro admin pela linha de comando",
+          "status": "feito"
+        },
+        {
+          "texto": "Telas de entrada (login)",
+          "status": "feito"
+        },
+        {
+          "texto": "Tela de cadastro com convite",
+          "status": "feito"
+        },
+        {
+          "texto": "Tela de perfil do usuário",
+          "status": "feito"
+        },
+        {
+          "texto": "Tela de convites do admin: criar, listar e revogar",
+          "status": "feito"
+        },
+        {
+          "texto": "Redefinição de senha pelo administrador, com troca obrigatória no próximo acesso",
+          "status": "feito"
+        },
+        {
+          "texto": "Acesso por outros aparelhos da rede local, com chave de sessão própria de cada instalação",
+          "status": "feito"
+        },
+        {
+          "texto": "Teste de ponta a ponta com o backend real (computador e celular)",
+          "status": "feito"
+        },
+        {
+          "texto": "Testes de isolamento entre usuários (item de outro usuário responde 404)",
+          "status": "feito"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "nome": "Caderno",
+      "status": "concluida",
+      "itens": [
+        {
+          "texto": "Papel, paleta pastel e variáveis de cor",
+          "status": "feito"
+        },
+        {
+          "texto": "Fontes Klee One e Zen Maru Gothic hospedadas no app, com acentos do português conferidos",
+          "status": "feito"
+        },
+        {
+          "texto": "Componentes: botões, cartões, campos e abas dos meses",
+          "status": "feito"
+        },
+        {
+          "texto": "Seletor de cor: cores prontas, código de cor livre e \"minhas cores\" salvas",
+          "status": "feito"
+        },
+        {
+          "texto": "Layout responsivo: caderno em tela cheia no computador e adaptado ao celular",
+          "status": "feito"
+        },
+        {
+          "texto": "Cabeçalho do caderno: botão \"Hoje\", data por extenso e número da semana",
+          "status": "feito"
+        },
+        {
+          "texto": "Ilustrações originais por estação (colinas, nuvens, folhas)",
+          "status": "feito"
+        },
+        {
+          "texto": "Paisagens novas: duas por estação, que mudam a cada login e uma vez por dia",
+          "status": "feito"
+        },
+        {
+          "texto": "Capa de caderno fechado na tela de entrada",
+          "status": "feito"
+        },
+        {
+          "texto": "Componentes de post-it e do post-it do tempo",
+          "status": "feito"
+        },
+        {
+          "texto": "Marca: favicons, ícones e logo a partir da arte do usuário",
+          "status": "feito"
+        },
+        {
+          "texto": "Acertos visuais finais: marcas da visão Ano, título repetido na Semana e cabeçalho no tablet",
+          "status": "feito"
+        },
+        {
+          "texto": "Telas conferidas em 375, 768, 1366 e 1920 px",
+          "status": "feito"
+        },
+        {
+          "texto": "Aprovação do visual pelo usuário",
+          "status": "feito"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "nome": "Planejar",
+      "status": "concluida",
+      "itens": [
+        {
+          "texto": "Atividades salvas no servidor: criar, editar, concluir e excluir, com título, nota, data ou período, hora opcional, categoria, cor e concluída",
+          "status": "feito"
+        },
+        {
+          "texto": "Categorias salvas no servidor",
+          "status": "feito"
+        },
+        {
+          "texto": "Notas do dia e cores salvas no servidor",
+          "status": "feito"
+        },
+        {
+          "texto": "Post-its de semana salvos no servidor",
+          "status": "feito"
+        },
+        {
+          "texto": "Camada de dados do caderno no site, provada com o servidor real",
+          "status": "feito"
+        },
+        {
+          "texto": "Tela para criar, editar, concluir e excluir atividades, ligada ao banco real",
+          "status": "feito"
+        },
+        {
+          "texto": "Tela de categorias, ligada ao banco real",
+          "status": "feito"
+        },
+        {
+          "texto": "Visão de mês: grade; no celular, grade compacta com a lista do dia abaixo",
+          "status": "feito"
+        },
+        {
+          "texto": "Visão de dia de 24 horas: horários, tarefas sem hora e nota livre",
+          "status": "feito"
+        },
+        {
+          "texto": "Detalhe da atividade, com observação",
+          "status": "feito"
+        },
+        {
+          "texto": "Post-its de dia, de semana e do tempo na tela, com dados reais",
+          "status": "feito"
+        },
+        {
+          "texto": "Adesivos de emoji em atividades e post-its",
+          "status": "feito"
+        },
+        {
+          "texto": "Previsão do tempo: escolha da cidade no perfil, com umidade, UV, sensação térmica, vento e chuva",
+          "status": "feito"
+        },
+        {
+          "texto": "Dicas do tempo: 76 dicas, úteis e bem-humoradas, de acordo com a previsão",
+          "status": "feito"
+        },
+        {
+          "texto": "Aviso para você quando as telas reais estiverem prontas para testar",
+          "status": "feito"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "nome": "Visão completa",
+      "status": "andamento",
+      "itens": [
+        {
+          "texto": "Visão de semana: 7 colunas; no celular, lista por dia",
+          "status": "feito"
+        },
+        {
+          "texto": "Visão de ano: 12 minicalendários com pontos nas cores do dia",
+          "status": "feito"
+        },
+        {
+          "texto": "Repetição diária, semanal, mensal ou anual salva no servidor, com exceções por ocorrência",
+          "status": "feito"
+        },
+        {
+          "texto": "Repetição na tela: criar, editar e mudar só uma ocorrência",
+          "status": "feito"
+        },
+        {
+          "texto": "Arrastar atividade para outro dia, com alternativa por toque",
+          "status": "feito"
+        },
+        {
+          "texto": "Busca de atividades salva no servidor",
+          "status": "feito"
+        },
+        {
+          "texto": "Tela de busca de atividades",
+          "status": "feito"
+        },
+        {
+          "texto": "Busca que abre o dia da atividade e a centraliza na tela",
+          "status": "feito"
+        },
+        {
+          "texto": "Teste do usuário nas telas reais",
+          "status": "andamento"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "nome": "PWA e conta",
+      "status": "andamento",
+      "itens": [
+        {
+          "texto": "Instalação como app no computador (testada no Chrome, com simulação)",
+          "status": "feito"
+        },
+        {
+          "texto": "Leitura offline do que já foi aberto (apagada ao sair; salvar exige internet; testada no computador, com simulação)",
+          "status": "feito"
+        },
+        {
+          "texto": "Página de Ajuda com diagramas, no menu Conta",
+          "status": "feito"
+        },
+        {
+          "texto": "Verificação em duas etapas no servidor (código do aplicativo autenticador e códigos de recuperação)",
+          "status": "feito"
+        },
+        {
+          "texto": "Telas da verificação em duas etapas no perfil e no login",
+          "status": "feito"
+        },
+        {
+          "texto": "Chave de acesso (passkey) no servidor, com desafio de uso único",
+          "status": "feito"
+        },
+        {
+          "texto": "Telas da chave de acesso no perfil e no login, testadas com leitor simulado do Chrome",
+          "status": "feito"
+        },
+        {
+          "texto": "App instalado e leitura offline testados num celular real (depende de HTTPS)",
+          "status": "pendente"
+        },
+        {
+          "texto": "Chave de acesso (passkey) testada em aparelho real (depende do domínio)",
+          "status": "pendente"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "nome": "Deploy",
+      "status": "andamento",
+      "itens": [
+        {
+          "texto": "Dockerfile e compose do Synology: 1 container, porta 8090 (testado em Docker no computador: imagem de 303 MB, cerca de 90 MB de memória)",
+          "status": "feito"
+        },
+        {
+          "texto": "Guia de deploy",
+          "status": "feito"
+        },
+        {
+          "texto": "Migrações do banco protegidas contra perda de dados, com testes",
+          "status": "feito"
+        },
+        {
+          "texto": "Backup diário com restauração testada, inclusive com o banco corrompido",
+          "status": "feito"
+        },
+        {
+          "texto": "README com imagens e instalação testada com Docker",
+          "status": "andamento"
+        },
+        {
+          "texto": "Publicação no GitHub",
+          "status": "andamento"
+        },
+        {
+          "texto": "CI com testes e checagem de segredos: arquivos criados, ainda não executados no GitHub",
+          "status": "andamento"
+        },
+        {
+          "texto": "Definir o domínio",
+          "status": "pendente"
+        },
+        {
+          "texto": "Deploy no Synology real, com backup agendado",
+          "status": "pendente"
+        }
+      ]
+    },
+    {
+      "id": "depois",
+      "nome": "Depois da v1",
+      "status": "planejada",
+      "itens": [
+        {
+          "texto": "Lembretes por push",
+          "status": "pendente"
+        },
+        {
+          "texto": "Feriados",
+          "status": "pendente"
+        },
+        {
+          "texto": "Adesivos soltos na página",
+          "status": "pendente"
+        },
+        {
+          "texto": "Capa abrindo ao entrar",
+          "status": "pendente"
+        },
+        {
+          "texto": "Arrastar atividades por toque",
+          "status": "pendente"
+        },
+        {
+          "texto": "Impressão em PDF",
+          "status": "pendente"
+        },
+        {
+          "texto": "Caderno compartilhado",
+          "status": "pendente"
+        },
+        {
+          "texto": "Google Agenda",
+          "status": "pendente"
+        }
+      ]
+    }
+  ],
+  "historico": [
+    {
+      "data": "2026-12-28",
+      "texto": "Plano da v1 escrito: stack, segurança, identidade visual e fases"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Git iniciado no repositório; arquivos .gitignore, .gitattributes e .editorconfig criados"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "ROADMAP.md, roadmap.html e README.md criados"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Esqueletos de backend e frontend em andamento"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Nome definitivo: Caderno de Bolso"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Fase 0 concluída: esqueletos do backend e do frontend prontos"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Backend de login, convites e isolamento de usuários feito; telas de acesso em andamento"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "API de atividades, categorias, notas do dia e cores feita; API de busca feita"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "API de repetição com exceções por ocorrência em correção"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Fase 1 concluída: telas de acesso e teste de ponta a ponta com o backend real (computador e celular)"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Marca feita: favicons, ícones e logo a partir da arte do usuário"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "API de repetição com exceções por ocorrência feita e testada"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "start.ps1 para rodar localmente (API 5010, site 5183) feito; testes do backend: 82"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Visão geral: visual aprovado, caderno em tela cheia no computador e adaptado ao celular"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Servidor: post-its de dia e de semana, previsão do tempo com a cidade do perfil e migrações protegidas"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Servidor: verificação em duas etapas e chave de acesso (passkey), com testes; 153 testes do servidor passando"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Site: camada de dados do caderno com 101 testes passando; ainda falta provar com o banco real"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Fase 3 concluída: atividades, categorias, mês, dia, detalhe, post-its e previsão ligados ao banco real"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Telas de duas etapas e chave de acesso no perfil e no login prontas"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Testes de hoje: 29 de navegador com o servidor real passaram 3 vezes seguidas; 131 do site e 153 do servidor"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Fase 2 concluída; fase 3 concluída"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "PWA: instalação e leitura offline testadas no computador, com simulação"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Deploy: Docker testado no computador (303 MB de imagem, cerca de 90 MB de memória); backup com restauração testada, inclusive com banco corrompido"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Testes de hoje: 47 de navegador, 153 do site e 161 do servidor, todos passando"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Acesso pela rede local, paisagens novas por estação, capa de caderno fechado e redefinição de senha pelo administrador"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Previsão com dicas do tempo, adesivos, busca que abre o dia da atividade e página de Ajuda"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Testes de hoje: 210 do servidor e 199 do site, todos passando"
+    }
+  ]
+}
+</script>
+
+<div class="caderno">
+<div class="pagina">
+
+  <header class="topo entra" style="--d:0ms">
+    <svg class="paisagem" viewBox="0 0 960 180" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax meet">
+      <circle cx="812" cy="54" r="26" fill="#F2DE9B"/>
+      <g fill="#FFFDF6" stroke="#3F4A5A" stroke-opacity=".25" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M124 86 h66 a10 10 0 0 0 0 -20 h-20 a16 16 0 0 0 -32 0 a7 7 0 0 0 -14 0 a10 10 0 0 0 0 20 Z"/>
+        <path d="M420 70 h66 a10 10 0 0 0 0 -20 h-20 a16 16 0 0 0 -32 0 a7 7 0 0 0 -14 0 a10 10 0 0 0 0 20 Z"/>
+        <path d="M650 96 h66 a10 10 0 0 0 0 -20 h-20 a16 16 0 0 0 -32 0 a7 7 0 0 0 -14 0 a10 10 0 0 0 0 20 Z"/>
+      </g>
+      <path d="M0 120 C120 70 240 90 360 110 C480 130 580 60 700 84 C800 104 880 80 960 96 L960 180 L0 180 Z" fill="#B5D3E0"/>
+      <path d="M0 146 C160 112 300 132 430 150 C560 166 660 120 800 134 C880 142 920 138 960 132 L960 180 L0 180 Z" fill="#C9BFE0"/>
+      <path d="M0 166 C140 146 260 162 400 170 C540 178 700 150 840 160 C900 164 930 166 960 162 L960 180 L0 180 Z" fill="#A9C5A0"/>
+      <path d="M0 176 H960 V180 H0 Z" fill="#E9B7BE" opacity=".55"/>
+    </svg>
+    <p class="kicker">Roadmap · evolução do planner</p>
+    <h1>Caderno de Bolso</h1>
+    <p class="atualizado">Atualizado em <span class="num" id="atualizado"></span></p>
+  </header>
+
+  <section class="resumo entra" style="--d:120ms" aria-label="Progresso geral">
+    <div class="resumo-linha">
+      <span class="pct" id="pct-geral">0%</span>
+      <p class="legenda" id="contagem"></p>
+    </div>
+    <div class="barra" id="barra-geral-caixa" role="progressbar" aria-label="Progresso geral" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barra-geral"></i></div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-linha">
+    <h2 id="titulo-linha">Linha do tempo</h2>
+    <ol class="linha" id="linha"></ol>
+  </section>
+
+  <section class="decisoes" aria-labelledby="titulo-decisoes">
+    <h2 id="titulo-decisoes">Decisões vigentes</h2>
+    <ul id="decisoes"></ul>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-fases">
+    <h2 id="titulo-fases">Fases</h2>
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar itens por status"></div>
+    <div id="fases"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-hist">
+    <h2 id="titulo-hist">Histórico</h2>
+    <ol class="hist" id="historico"></ol>
+  </section>
+
+  <footer>Dados no bloco <span class="num">#dados</span> no topo deste arquivo · fonte: ROADMAP.md</footer>
+</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var D = JSON.parse(document.getElementById('dados').textContent);
+  var PESO = {feito:1, andamento:0.5, bloqueado:0, pendente:0};
+  var NOME_FASE = {concluida:'Concluída', andamento:'Em andamento', planejada:'Planejada'};
+  var NOME_ITEM = {feito:'Feito', andamento:'Em andamento', bloqueado:'Bloqueado', pendente:'Pendente'};
+  var FILTROS = [['todos','Todos'],['feito','Feitos'],['andamento','Em andamento'],['bloqueado','Bloqueados'],['pendente','Pendentes']];
+  var filtro = 'todos';
+  var abertos = {};
+  D.fases.forEach(function(f){ abertos[f.id] = (f.status === 'andamento'); });
+
+  function $(s){ return document.querySelector(s); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function data(s){ if(!s) return ''; var p = String(s).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+  function progresso(itens){ if(!itens.length) return 0; var t = 0; itens.forEach(function(i){ t += (PESO[i.status] || 0); }); return t / itens.length; }
+  function pct(x){ return Math.round(x * 100); }
+  function contar(itens, st){ return itens.filter(function(i){ return i.status === st; }).length; }
+  function rotuloFase(f){ return f.id === 'depois' ? 'Depois da v1' : 'Fase ' + f.id; }
+  function delay(ms){ return 'style="--d:' + ms + 'ms"'; }
+
+  var todos = [];
+  D.fases.forEach(function(f){ todos = todos.concat(f.itens); });
+
+  // cabeçalho e progresso geral
+  $('#atualizado').textContent = data(D.atualizado_em);
+  var geral = progresso(todos);
+  $('#pct-geral').textContent = pct(geral) + '%';
+  $('#barra-geral').style.width = (geral * 100).toFixed(1) + '%';
+  $('#barra-geral-caixa').setAttribute('aria-valuenow', String(pct(geral)));
+  $('#contagem').textContent = contar(todos,'feito') + ' feitos · ' + contar(todos,'andamento') + ' em andamento · ' + contar(todos,'bloqueado') + ' bloqueados · ' + contar(todos,'pendente') + ' pendentes, de ' + todos.length + ' itens';
+
+  // decisões vigentes
+  $('#decisoes').innerHTML = D.decisoes.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('');
+
+  // linha do tempo
+  $('#linha').innerHTML = D.fases.map(function(f, i){
+    return '<li class="etapa entra est-' + esc(f.status) + '" ' + delay(150 + i * 100) + '>' +
+      '<span class="no" aria-hidden="true"></span>' +
+      '<span class="etapa-texto">' +
+        '<span class="rotulo"><b>' + esc(rotuloFase(f)) + '</b>' + esc(f.nome) + '</span>' +
+        '<span class="sit num">' + esc(NOME_FASE[f.status]) + ' · ' + pct(progresso(f.itens)) + '%</span>' +
+      '</span>' +
+    '</li>';
+  }).join('');
+
+  // filtros
+  $('#filtros').innerHTML = FILTROS.map(function(f){
+    var n = (f[0] === 'todos') ? todos.length : contar(todos, f[0]);
+    return '<button type="button" class="filtro" data-f="' + f[0] + '" aria-pressed="' + (f[0] === filtro) + '">' + f[1] + ' <span class="num">' + n + '</span></button>';
+  }).join('');
+  $('#filtros').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.filtro') : null;
+    if(!b) return;
+    filtro = b.getAttribute('data-f');
+    document.querySelectorAll('.filtro').forEach(function(x){
+      x.setAttribute('aria-pressed', String(x.getAttribute('data-f') === filtro));
+    });
+    renderFases();
+  });
+
+  // cartões de fase
+  function renderFases(){
+    var html = '', n = 0;
+    D.fases.forEach(function(f){
+      var visiveis = (filtro === 'todos') ? f.itens : f.itens.filter(function(i){ return i.status === filtro; });
+      if(!visiveis.length) return;
+      var p = progresso(f.itens);
+      html += '<details class="fase entra est-' + esc(f.status) + '" data-id="' + esc(f.id) + '"' + (abertos[f.id] ? ' open' : '') + ' ' + delay(250 + n * 80) + '>' +
+        '<summary>' +
+          '<span class="fase-topo"><span class="selo">' + esc(NOME_FASE[f.status]) + '</span><span class="num data">' + esc(rotuloFase(f)) + '</span></span>' +
+          '<span class="fase-nome">' + esc(f.nome) + '</span>' +
+          '<span class="fase-barra"><span class="barra fina"><i style="width:' + (p * 100).toFixed(1) + '%"></i></span><span class="num">' + pct(p) + '%</span></span>' +
+        '</summary>' +
+        '<ul class="itens">' + visiveis.map(function(it){
+          return '<li class="item st-' + esc(it.status) + '"><span class="marca" aria-hidden="true"></span>' +
+            '<div class="corpo"><span class="txt">' + esc(it.texto) + '</span>' + (it.detalhe ? '<p class="det">' + esc(it.detalhe) + '</p>' : '') + '</div>' +
+            '<span class="selo-item">' + esc(NOME_ITEM[it.status]) + '</span></li>';
+        }).join('') + '</ul>' +
+      '</details>';
+      n++;
+    });
+    $('#fases').innerHTML = html || '<p class="vazio">Nenhum item com esse status.</p>';
+  }
+  $('#fases').addEventListener('toggle', function(e){
+    var d = e.target;
+    if(d && d.tagName === 'DETAILS') abertos[d.getAttribute('data-id')] = d.open;
+  }, true);
+  renderFases();
+
+  // histórico, mais recente primeiro (empate de data: último listado primeiro)
+  var hist = D.historico.map(function(h, i){ return {d: h.data, t: h.texto, i: i}; }).sort(function(a, b){
+    if(a.d !== b.d) return a.d < b.d ? 1 : -1;
+    return b.i - a.i;
+  });
+  $('#historico').innerHTML = hist.map(function(h, k){
+    return '<li class="entra" ' + delay(200 + k * 100) + '><time>' + esc(data(h.d)) + '</time><p>' + esc(h.t) + '</p></li>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

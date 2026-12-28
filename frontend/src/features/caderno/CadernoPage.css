@@ -1,0 +1,357 @@
+/* Página real do caderno: cabeçalho único (marca, busca, visões, Hoje, "+" e Conta), avisos e estados. */
+
+/* ---------- Cabeçalho único ----------
+   Celular: uma linha com marca, Hoje, lupa e Conta; a busca abre embaixo, quando o ícone é tocado.
+   Tablet e computador: uma faixa só, com a busca de largura moderada ao lado da marca. */
+.caderno-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 0;
+}
+
+/* Celular: a página começa logo abaixo da marca; a faixa dos meses fica curta (controles até 130 px). */
+@media (max-width: 639px) {
+  .caderno-real {
+    padding-top: 0;
+  }
+
+  .caderno-real .abas {
+    padding: 6px var(--espaco-3);
+  }
+}
+
+.caderno-topo__marca {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--tinta);
+  font-family: var(--fonte-titulo);
+  text-decoration: none;
+}
+
+.caderno-topo__logo {
+  flex: 0 0 auto;
+  width: auto;
+  height: 24px;
+}
+
+.caderno-topo__nome {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caderno-topo__hoje {
+  order: 2;
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.caderno-topo__lupa {
+  order: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 50%;
+  background-color: var(--papel-claro);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.caderno-topo__busca {
+  order: 5;
+  grid-column: 1 / -1;
+  display: none;
+  min-width: 0;
+}
+
+.caderno-topo__busca[data-aberta='true'] {
+  display: block;
+}
+
+/* No celular, as visões e o "+" ficam na barra de baixo (fixa); aqui só contam como nada. */
+.caderno-topo__visoes {
+  display: contents;
+}
+
+.conta {
+  order: 4;
+  position: relative;
+}
+
+.conta__botao {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio-pill);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.conta__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background-color: var(--papel-claro);
+  box-shadow: var(--sombra-elevada);
+}
+
+.conta__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.conta__item:hover {
+  background-color: rgb(242 222 155 / 0.35);
+}
+
+.conta__item--sair {
+  color: var(--tinta-suave);
+}
+
+.conta__instrucao {
+  margin: 0;
+  padding: 4px 12px 8px;
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.caderno-topo button:focus-visible,
+.caderno-topo a:focus-visible,
+.conta__item:focus-visible,
+.caderno__fechar-aviso:focus-visible,
+.caderno__estado button:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .caderno-topo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 12px 16px 0;
+  }
+
+  .caderno-topo__marca {
+    order: 0;
+  }
+
+  .caderno-topo {
+    gap: 8px;
+  }
+
+  .caderno-topo__logo {
+    height: 32px;
+  }
+
+  .caderno-topo__nome {
+    font-size: 19px;
+  }
+
+  /* Tablet: a busca fica na lupa (abre numa faixa embaixo), para a faixa inteira caber numa linha. */
+  .caderno-topo__lupa {
+    display: inline-flex;
+    order: 0;
+  }
+
+  .caderno-topo__busca {
+    display: none;
+  }
+
+  .caderno-topo__busca[data-aberta='true'] {
+    flex: 1 0 100%;
+    order: 5;
+  }
+
+  .caderno-topo__hoje,
+  .conta {
+    order: 0;
+  }
+
+  .caderno-topo__visoes {
+    display: flex;
+    align-items: center;
+    order: 0;
+    margin-left: auto;
+  }
+}
+
+/* Computador: a faixa fica numa linha só, com a marca maior e a busca ao lado. */
+@media (min-width: 1024px) {
+  .caderno-topo {
+    flex-wrap: nowrap;
+    padding: 0 0 var(--espaco-3);
+  }
+
+  .caderno-topo__lupa {
+    display: none;
+  }
+
+  .caderno-topo__busca,
+  .caderno-topo__busca[data-aberta='true'] {
+    display: block;
+    order: 0;
+    flex: 0 1 300px;
+    max-width: 300px;
+  }
+
+  .caderno-topo__logo {
+    height: 44px;
+  }
+
+  .caderno-topo__logo {
+    height: 44px;
+  }
+
+  .caderno-topo__nome {
+    font-size: clamp(26px, 2vw, 34px);
+  }
+
+  .caderno-topo__marca {
+    flex: 0 0 auto;
+  }
+
+  .caderno-topo__busca {
+    flex: 0 1 300px;
+    max-width: 300px;
+  }
+
+  .caderno-topo__visoes {
+    margin-left: auto;
+  }
+}
+
+/* ---------- Avisos e estados ---------- */
+
+.caderno__estado {
+  margin: var(--espaco-3) 0;
+  font-size: 16px;
+  color: var(--tinta-suave);
+}
+
+.caderno__estado--erro {
+  color: #6b2d22;
+}
+
+.caderno__estado--erro p {
+  margin: 0 0 var(--espaco-2);
+}
+
+.caderno__aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+  margin: var(--espaco-2) var(--espaco-4) 0;
+  padding: var(--espaco-2) var(--espaco-3);
+  border: 1px solid #c97a6b;
+  border-radius: var(--raio);
+  background: #fbe9e4;
+  color: #6b2d22;
+}
+
+.caderno__aviso p {
+  margin: 0;
+}
+
+.caderno__aviso-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-1);
+}
+
+.caderno__fechar-aviso {
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Ano discreto ao lado do nome do mês ("Setembro 2027") */
+.pagina__ano-discreto {
+  margin-left: 0.2em;
+  font-size: 0.55em;
+  font-weight: 500;
+  color: var(--tinta-suave);
+  letter-spacing: 0.02em;
+}
+
+/* Destaque temporário do item achado pela busca: contorno grosso e tracejado (não depende só de cor). */
+.item-destaque {
+  outline: 3px dashed var(--tinta);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .item-destaque {
+    animation: item-destaque-pulso 0.6s ease-in-out 3;
+  }
+}
+
+@keyframes item-destaque-pulso {
+  50% {
+    outline-offset: 7px;
+  }
+}
+
+/* Link discreto "Precisa de ajuda?" no dia vazio. */
+.dia__ajuda {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--espaco-2);
+  color: var(--tinta-suave);
+  font-size: 14px;
+  text-decoration: underline dotted;
+}
+
+.dia__ajuda:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}

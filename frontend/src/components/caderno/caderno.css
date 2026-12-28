@@ -1,0 +1,2060 @@
+/* Caderno de Bolso: capa verde-sálvia, páginas, abas, fita de couro, grade, etiquetas e prévias.
+   Base para celular; tablet (>= 640px) e computador (>= 1024px) entram por média. */
+
+.livro {
+  /* Cores da capa e da fita, alinhadas à logo (não são tokens do papel). */
+  --capa: #a9c5a0;
+  --capa-escura: #86a47e;
+  --couro: #d6b48a;
+  --couro-escuro: #b08a5e;
+
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+@keyframes caderno-subir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes caderno-virar {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(-12deg);
+    transform-origin: left center;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Entrada escalonada: cada elemento usa --i para o atraso. */
+.entra {
+  animation: caderno-subir var(--duracao-lenta) var(--curva) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+/* Virada suave ao trocar de mês. */
+.caderno-virar {
+  animation: caderno-virar 420ms var(--curva) backwards;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Caderno (celular: uma página ocupando a tela, de borda a borda) ---------- */
+
+.livro__paginas {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.livro__pagina {
+  position: relative;
+  min-width: 0;
+  padding: var(--espaco-4) var(--espaco-4) var(--espaco-6);
+  background-color: var(--papel-claro);
+  background-image: radial-gradient(circle at 1px 1px, rgb(63 74 90 / 0.12) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.livro__lombada,
+.livro__fita {
+  display: none;
+}
+
+/* Abas: faixa rolável no topo do celular. */
+.abas {
+  order: -1;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: var(--espaco-2);
+  overflow-x: auto;
+  padding: var(--espaco-2) var(--espaco-3);
+  background-color: var(--papel-mesa);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.abas::-webkit-scrollbar {
+  display: none;
+}
+
+.aba {
+  flex: 0 0 auto;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 0;
+  border-radius: var(--raio-pill);
+  background-color: var(--cor-aba);
+  color: var(--cor-texto-aba);
+  font-family: var(--fonte-titulo);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  scroll-snap-align: center;
+  box-shadow: var(--sombra-papel);
+  animation: caderno-subir var(--duracao-lenta) var(--curva) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 120ms);
+}
+
+/* Mês selecionado: letra mais pesada. Mês atual: letra pesada e avanço para fora. */
+.aba[aria-pressed='true'] {
+  font-weight: 800;
+}
+
+.aba--atual {
+  font-weight: 800;
+  transform: translateY(-4px);
+}
+
+/* Barra de visões: fixa embaixo no celular, com área segura. */
+.visoes {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  padding: var(--espaco-2) var(--espaco-3) calc(var(--espaco-2) + env(safe-area-inset-bottom));
+  padding-left: calc(var(--espaco-3) + env(safe-area-inset-left));
+  padding-right: calc(var(--espaco-3) + env(safe-area-inset-right));
+  background-color: var(--papel-claro);
+  border-top: 1px solid var(--linha);
+  box-shadow: 0 -4px 14px -10px rgb(63 74 90 / 0.3);
+}
+
+.visoes__grupo {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espaco-1);
+  background-color: var(--papel);
+  border-radius: var(--raio-pill);
+  padding: var(--espaco-1);
+}
+
+.visoes__botao {
+  min-height: 44px;
+  padding: 0 var(--espaco-2);
+  border: 0;
+  border-radius: var(--raio-pill);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.visoes__botao[aria-pressed='true'] {
+  background-color: var(--manteiga);
+  font-weight: 700;
+}
+
+.visoes__adicionar {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--rosa-cha);
+  color: var(--tinta);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--sombra-papel);
+}
+
+.visoes button:focus-visible,
+.aba:focus-visible,
+.grade__dia:focus-visible,
+.mini:focus-visible,
+.livro button:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* ---------- Tablet: uma página, abas nascendo da borda do papel ---------- */
+
+@media (min-width: 640px) {
+  .livro {
+    padding-right: 40px;
+  }
+
+  .livro__paginas {
+    z-index: 2;
+    padding: 10px;
+    background-color: var(--capa);
+    border-radius: var(--raio-lg);
+    box-shadow: 0 0 0 1px var(--capa-escura), var(--sombra-elevada);
+  }
+
+  .livro__pagina {
+    padding: var(--espaco-6) var(--espaco-6) var(--espaco-8);
+    border-radius: var(--raio-sm);
+  }
+
+  .abas {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    z-index: 1;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    width: 58px;
+    overflow: visible;
+    padding: 0;
+    background: none;
+    scroll-snap-type: none;
+  }
+
+  .aba {
+    width: 58px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0 0 18px;
+    justify-content: center;
+    border-radius: 0 var(--raio) var(--raio) 0;
+    font-size: 14px;
+  }
+
+  .visoes {
+    position: static;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    justify-content: space-between;
+  }
+
+  .visoes__grupo {
+    flex: 0 1 auto;
+    display: inline-flex;
+    grid-template-columns: none;
+    background-color: var(--papel-claro);
+    box-shadow: var(--sombra-papel);
+  }
+
+  .visoes__botao {
+    padding: 0 var(--espaco-4);
+  }
+
+  .visoes__adicionar {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    font-size: 26px;
+  }
+}
+
+/* ---------- Computador: capa verde, duas páginas com lombada, fita de couro ---------- */
+
+@media (min-width: 1024px) {
+  .livro {
+    padding-right: 0;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .livro__paginas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    padding: 14px;
+    border-radius: 18px;
+    /* Beirada da capa e folhas empilhadas */
+    box-shadow:
+      0 0 0 1px var(--capa-escura),
+      4px 4px 0 -1px var(--papel-claro),
+      4px 4px 0 0 var(--capa-escura),
+      8px 8px 0 -1px var(--papel-claro),
+      8px 8px 0 0 var(--capa-escura),
+      0 26px 44px -24px rgb(63 74 90 / 0.5);
+  }
+
+  .livro__pagina {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--espaco-6) var(--espaco-8) var(--espaco-6);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .livro__pagina--esquerda {
+    border-radius: var(--raio-sm) 0 0 var(--raio-sm);
+  }
+
+  .livro__pagina--direita {
+    border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+  }
+
+  .livro__lombada {
+    display: block;
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 50%;
+    width: 40px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(63 74 90 / 0.06) 40%,
+      rgb(63 74 90 / 0.2) 50%,
+      rgb(63 74 90 / 0.06) 60%,
+      transparent 100%
+    );
+  }
+
+  /* Fita de couro: sai do topo da capa, junto à lombada, pende por cima das páginas
+     e passa um pouco da borda de baixo, com ponta em V. */
+  .livro__fita {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    top: -10px;
+    left: calc(50% - 14px);
+    width: 10px;
+    height: calc(100% + 28px);
+    background-color: var(--couro);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%);
+  }
+
+  /* Abas nascem da borda do papel, por trás dele; a do mês atual sai mais para fora. */
+  .abas {
+    right: -64px;
+    top: 44px;
+    bottom: 44px;
+    width: 76px;
+    height: auto;
+    justify-content: space-evenly;
+  }
+
+  .aba {
+    width: 76px;
+    min-height: 40px;
+    max-height: 60px;
+    flex: 1 1 0;
+    padding: 0 0 0 12px;
+    justify-content: center;
+    border-radius: 0 var(--raio-lg) var(--raio-lg) 0;
+    font-size: 15px;
+    transition: transform var(--duracao) var(--curva);
+  }
+
+  .aba:hover {
+    transform: translateX(-4px);
+  }
+
+  .aba--atual {
+    width: 88px;
+    transform: translateX(12px);
+  }
+
+  .aba--atual:hover {
+    transform: translateX(8px);
+  }
+
+  .visoes {
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+}
+
+/* ---------- Grade do mês ---------- */
+
+.grade {
+  width: 100%;
+}
+
+.grade__cabecalho,
+.grade__dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+
+.grade__cabecalho {
+  margin-bottom: var(--espaco-1);
+  color: var(--tinta-suave);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.grade__dias {
+  row-gap: 2px;
+  grid-template-rows: repeat(var(--linhas, 6), minmax(44px, 1fr));
+}
+
+.grade__dia {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-height: 44px;
+  min-width: 0;
+  padding: 2px 2px;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+  container-type: inline-size;
+}
+
+.grade__dia--fora {
+  color: var(--tinta-suave);
+}
+
+/* Selecionado: marca-texto que envolve a célula inteira */
+.grade__dia[aria-pressed='true'] {
+  background-color: rgb(242 222 155 / 0.6);
+}
+
+.grade__numero {
+  position: relative;
+  display: inline-block;
+  padding: 0 4px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Hoje: círculo a lápis só em volta do número, levemente torto */
+.grade__dia--hoje .grade__numero::after {
+  content: '';
+  position: absolute;
+  inset: -3px -6px;
+  border: 1.5px solid var(--tinta);
+  border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+.grade__etiquetas {
+  display: none;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  margin-top: 1px;
+}
+
+.grade__mais {
+  color: var(--tinta-suave);
+  font-size: clamp(12px, 0.75vw + 2px, 14px);
+  line-height: 1.2;
+}
+
+/* Uma linha só: a etiqueta do título e o "+N" lado a lado. */
+.grade__linha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.grade__linha > * {
+  min-width: 0;
+}
+
+.grade__linha > .grade__mais {
+  flex: 0 0 auto;
+}
+
+.grade__pontos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.grade__ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* Etiqueta com título: uma linha, reticências */
+.etiqueta {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 13px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: clamp(12px, 0.75vw + 2px, 14px);
+  line-height: 1.3;
+  text-align: left;
+  overflow: hidden;
+}
+
+.etiqueta--duas {
+  white-space: normal;
+  overflow: hidden;
+}
+
+.etiqueta--duas .etiqueta__texto {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+}
+
+.etiqueta__texto {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Célula estreita: a etiqueta vira só uma faixa de cor */
+@container (max-width: 63px) {
+  .etiqueta__texto {
+    display: none;
+  }
+}
+
+/* Regras de exibição por tela ficam depois das básicas, para vencê-las. */
+@media (min-width: 640px) {
+  .grade__dia {
+    min-height: 58px;
+  }
+
+  .grade__numero {
+    font-size: 14px;
+  }
+
+  .grade__etiquetas {
+    display: flex;
+  }
+
+  .grade__pontos {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grade__dia {
+    min-height: 44px;
+  }
+
+}
+
+/* ---------- Visão do ano: doze minicalendários ---------- */
+
+.ano-minis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--espaco-3);
+  margin: 0 0 var(--espaco-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* Tela alta: os doze meses dividem a altura disponível, em vez de sobrar espaço embaixo. */
+@media (min-width: 640px) and (min-height: 760px) {
+  .ano-minis {
+    min-height: calc(100dvh - 380px);
+  }
+
+  .mini--com-dias {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mini--com-dias .mini__grade {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(22px, 1fr);
+    align-content: stretch;
+  }
+}
+
+@media (min-width: 640px) {
+  .ano-minis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .ano-minis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.mini {
+  width: 100%;
+  padding: var(--espaco-2);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mini[aria-pressed='true'] {
+  border: 1.5px solid var(--tinta);
+  border-radius: 14px 18px 12px 16px;
+}
+
+.mini[aria-pressed='true'] .mini__nome {
+  font-weight: 800;
+}
+
+.mini__nome {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--fonte-titulo);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mini__grade {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.mini__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 22px;
+  padding-top: 2px;
+}
+
+.mini__dia--fora {
+  min-height: 0;
+}
+
+.mini__ponto {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-top: 1px;
+  border-radius: 50%;
+}
+
+/* Ano com dias clicáveis: o mês e os dias são papel, sem caixa do navegador */
+.mini--com-dias {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mini--com-dias[aria-pressed='true'] {
+  border: 0;
+  border-radius: 0;
+}
+
+.mini--com-dias[aria-pressed='true'] .mini__titulo {
+  box-shadow: inset 0 -4px 0 rgb(242 222 155 / 0.9);
+}
+
+.mini__titulo {
+  display: block;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mini__dia--botao {
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 0 0;
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.mini__dia--botao:hover {
+  background-color: rgb(242 222 155 / 0.35);
+}
+
+/* Hoje: círculo a lápis em volta do número, como na visão do mês */
+.mini__dia--hoje {
+  border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%;
+  box-shadow: inset 0 0 0 1.5px var(--tinta);
+}
+
+.mini--com-dias .mini__titulo {
+  display: inline-block;
+  width: auto;
+  padding: 0 4px;
+}
+
+.mini__titulo:focus-visible,
+.mini__dia--botao:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 1px;
+}
+
+/* ---------- Visão do dia: linha de horários com blocos proporcionais à duração ---------- */
+
+.linha-dia__grade {
+  position: relative;
+  width: 100%;
+  /* Folga acima e abaixo: 23:00 e 05:00 também podem ficar no centro da área rolável. */
+  margin-block: 50dvh;
+}
+
+.linha-dia__hora {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 48px;
+  border-top: 1px dotted var(--linha-forte);
+}
+
+.linha-dia__rotulo {
+  display: block;
+  padding-top: 2px;
+  color: var(--tinta-suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.linha-dia__bloco {
+  position: absolute;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--cor-tarefa);
+  color: var(--cor-texto-tarefa);
+  box-shadow: var(--sombra-papel);
+  font-size: 14px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.linha-dia__bloco:focus-within {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.linha-dia__bloco-hora {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.linha-dia__bloco-titulo {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Lista do dia ---------- */
+
+.dia__lista {
+  display: grid;
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dia__item {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  animation: caderno-subir var(--duracao-lenta) var(--curva) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 200ms);
+}
+
+.dia__hora {
+  flex: 0 0 52px;
+  color: var(--tinta-suave);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.dia__tarefa {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--espaco-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--espaco-2) var(--espaco-3);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+  color: var(--tinta);
+  background-color: var(--papel-claro);
+}
+
+.dia__item--hora .dia__tarefa {
+  background-color: var(--cor-tarefa);
+  color: var(--cor-texto-tarefa);
+  box-shadow: var(--sombra-papel);
+}
+
+.dia__item:not(.dia__item--hora) .dia__tarefa {
+  border-left: 8px solid var(--cor-tarefa);
+  box-shadow: 0 0 0 1px var(--linha);
+}
+
+.dia__tarefa:focus-within {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* Checkbox real escondido; a caixinha desenhada mostra o estado. */
+.dia__check {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dia__caixa {
+  position: relative;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  border-radius: 4px 6px 5px 7px;
+  transform: rotate(-2deg);
+}
+
+.dia__check:checked + .dia__caixa::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: -3px;
+  width: 6px;
+  height: 12px;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: rotate(42deg);
+}
+
+.dia__check:focus-visible + .dia__caixa {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.dia__texto {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(16px, 0.5vw + 11px, 19px);
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* Risco de lápis: cobre só o texto do título, inclusive em duas linhas (um traço por linha, via box-decoration-break).
+   O título fica num bloco (.dia__titulo) e o texto dentro dele é inline, para o risco seguir as linhas. */
+.dia__titulo {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+.dia__palavras {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dia__item--feita .dia__palavras,
+.linha-dia__bloco--feita .dia__palavras {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 56%;
+  background-size: 100% 2px;
+  animation: caderno-riscar-fundo 480ms var(--curva) both;
+}
+
+@keyframes caderno-riscar-fundo {
+  from {
+    background-size: 0% 2px;
+  }
+  to {
+    background-size: 100% 2px;
+  }
+}
+
+.dia__vazio {
+  margin: 0;
+  color: var(--tinta-suave);
+}
+
+/* Swatch de cor no fim da tarefa: alvo de 44 px, bolinha pequena (ver cor.css) */
+.dia__item > .cor-popover {
+  flex: 0 0 auto;
+}
+
+/* ---------- Nota manuscrita com fita washi ---------- */
+
+.nota {
+  position: relative;
+  margin: var(--espaco-6) var(--espaco-1) var(--espaco-2);
+  padding: var(--espaco-6) var(--espaco-4) var(--espaco-4);
+  background-color: #fffef8;
+  border-radius: var(--raio-sm);
+  box-shadow: var(--sombra-papel);
+  transform: rotate(-1.2deg);
+}
+
+.nota__fita {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 96px;
+  height: 24px;
+  transform: translateX(-50%) rotate(-3deg);
+  background-image: repeating-linear-gradient(-45deg, rgb(255 253 247 / 0.45) 0 4px, transparent 4px 9px);
+  opacity: 0.92;
+}
+
+.nota__texto {
+  margin: 0;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 19px;
+  line-height: 1.7;
+  color: var(--tinta);
+}
+
+/* ---------- Ilustração da estação ---------- */
+
+.ilustracao {
+  display: block;
+  flex: 0 0 auto;
+  position: relative;
+  width: 100%;
+  height: auto;
+  /* Cada página mostra 780 x 120 da pintura (13:2): o panorama inteiro cabe na altura, sem corte de topo nem de base. */
+  aspect-ratio: 13 / 2;
+  overflow: hidden;
+  /* Borda direita dissolvida no papel, com aguada irregular (arquivo próprio). Topo, base e borda esquerda já vêm na pintura. */
+  -webkit-mask-image: url('/assets/mascaras/borda-direita-v6.png');
+  -webkit-mask-size: 100% 100%;
+  mask-image: url('/assets/mascaras/borda-direita-v6.png');
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  animation: caderno-subir var(--duracao-lenta) var(--curva) backwards;
+}
+
+/* A pintura tem o dobro da página: a esquerda mostra a metade da esquerda, a continuação a da direita. */
+/* Posicionada fora do fluxo: a largura de 200% não entra no cálculo de largura da página (sem rolagem horizontal). */
+.ilustracao__imagem {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 200%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  user-select: none;
+}
+
+.ilustracao--continuacao .ilustracao__imagem {
+  left: -100%;
+}
+
+/* Continuação: a borda da dobra não dissolve (as duas páginas formam um panorama); a borda de fora, sim. */
+/* Continuação e página da esquerda com a dobra ao lado (duas páginas, a partir de 1024px): sem máscara.
+   A borda da dobra fica firme; a borda de fora já dissolve na pintura. */
+.ilustracao--continuacao {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Duas páginas lado a lado: a página da esquerda da Semana não dissolve a dobra. */
+@media (min-width: 1024px) {
+  .ilustracao--dobra {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* Celular: caixa 4:1 mostrando um trecho da cena (object-position em cada cena), sem corte de topo nem de base.
+   Não há página ao lado, então a continuação some e a página da Semana dissolve a direita como as outras. */
+@media (max-width: 639px) {
+  .ilustracao {
+    aspect-ratio: 4 / 1;
+  }
+
+  .ilustracao--continuacao {
+    display: none;
+  }
+
+  .ilustracao--dobra {
+    -webkit-mask-image: url('/assets/mascaras/borda-direita-v6.png');
+    mask-image: url('/assets/mascaras/borda-direita-v6.png');
+  }
+
+  .ilustracao__imagem {
+    width: 100%;
+  }
+}
+
+.ilustracao-seletor {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4em;
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entra,
+  .aba,
+  .dia__item,
+  .ilustracao,
+  .caderno-virar {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .dia__item--feita .dia__palavras,
+  .linha-dia__bloco--feita .dia__palavras {
+    animation: none;
+  }
+}
+
+/* ---------- Formulário de nova tarefa: papel sobreposto (computador) ou folha inferior (celular) ---------- */
+
+.nova-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(63 74 90 / 0.25);
+}
+
+.nova {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 61;
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  padding: var(--espaco-5);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  background-color: var(--papel-claro);
+  background-image: radial-gradient(circle at 1px 1px, rgb(63 74 90 / 0.1) 1px, transparent 0);
+  background-size: 20px 20px;
+  box-shadow: var(--sombra-elevada);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+}
+
+.nova__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--espaco-4);
+}
+
+.nova__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.nova__fechar,
+.nova__secundario {
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.nova__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espaco-3);
+}
+
+.nova__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.nova__campo--largo {
+  grid-column: 1 / -1;
+}
+
+.nova__input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-sm);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.nova__texto {
+  min-height: 72px;
+  padding: var(--espaco-2) var(--espaco-3);
+  resize: vertical;
+}
+
+.nova__input:focus-visible,
+.nova__fechar:focus-visible,
+.nova__secundario:focus-visible,
+.nova__principal:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.nova__erro {
+  margin: var(--espaco-3) 0 0;
+  color: var(--erro);
+}
+
+.nova__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-4);
+}
+
+.nova__principal {
+  min-height: 44px;
+  padding: 0 var(--espaco-5);
+  border: 0;
+  border-radius: var(--raio-pill);
+  background-color: var(--manteiga);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--sombra-papel);
+}
+
+@media (max-width: 639px) {
+  .nova {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 88dvh;
+    transform: none;
+    border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+    padding-bottom: calc(var(--espaco-5) + env(safe-area-inset-bottom));
+  }
+
+  .nova__campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Botão Hoje: discreto; desabilitado quando a seleção já está em hoje ---------- */
+
+.botao-hoje {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  line-height: 1;
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio-pill);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-hoje:hover:not(:disabled) {
+  background-color: var(--papel-claro);
+}
+
+.botao-hoje:disabled {
+  border-style: solid;
+  border-color: var(--linha);
+  color: var(--tinta-suave);
+  cursor: default;
+  opacity: 0.7;
+}
+
+.botao-hoje:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* No computador e no tablet, o Hoje fica na barra de visões; no celular, no cabeçalho. */
+.visoes__hoje {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .visoes__hoje {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* ---------- Ícone de papel (observação escrita) ---------- */
+
+.icone-nota {
+  flex: 0 0 auto;
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--tinta);
+}
+
+.etiqueta__conteudo {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.etiqueta__conteudo .etiqueta__texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.etiqueta__conteudo .icone-nota {
+  flex: 0 0 auto;
+}
+
+/* ---------- Visão do dia: 24 horas com rolagem interna ---------- */
+
+.linha-dia {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 68dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 1024px) {
+  .linha-dia {
+    max-height: none;
+  }
+}
+
+.linha-dia__agora {
+  position: absolute;
+  left: 60px;
+  right: 0;
+  height: 0;
+  border-top: 2px solid var(--tinta);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.linha-dia__agora::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--tinta);
+}
+
+.linha-dia__bloco {
+  font-size: clamp(13px, 0.5vw + 9px, 16px);
+  padding: 0 8px 0 2px;
+  cursor: default;
+}
+
+.linha-dia__marca {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 44px;
+  margin-left: -6px;
+  cursor: pointer;
+}
+
+.linha-dia__abrir {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.linha-dia__abrir:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.linha-dia__bloco .dia__caixa {
+  flex-basis: 18px;
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+}
+
+.linha-dia__bloco .dia__check:checked + .dia__caixa::after {
+  left: 4px;
+  top: -3px;
+  width: 5px;
+  height: 10px;
+}
+
+/* ---------- Lista do dia: caixinha conclui; o título abre o detalhe ---------- */
+
+.dia__marca {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px 0 -10px -8px;
+  cursor: pointer;
+}
+
+
+.dia__previa-nota {
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dia__texto:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.dia__tarefa > .icone-nota {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* ---------- Papel de detalhe da tarefa ---------- */
+
+.detalhe {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 61;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  padding: var(--espaco-5);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  background-color: var(--papel-claro);
+  background-image: radial-gradient(circle at 1px 1px, rgb(63 74 90 / 0.1) 1px, transparent 0);
+  background-size: 20px 20px;
+  box-shadow: var(--sombra-elevada);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+}
+
+.detalhe:focus {
+  outline: none;
+}
+
+.detalhe__cabecalho {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  margin-bottom: var(--espaco-4);
+}
+
+.detalhe__cor {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 40px;
+  border-radius: 4px;
+}
+
+.detalhe__titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(22px, 2vw, 26px);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.detalhe__fechar {
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.detalhe__dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espaco-3);
+  margin: 0 0 var(--espaco-4);
+}
+
+.detalhe__dados > div {
+  min-width: 0;
+}
+
+.detalhe__dados dt {
+  color: var(--tinta-suave);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detalhe__dados dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+.detalhe__cor-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detalhe__amostra-cor {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgb(63 74 90 / 0.25);
+}
+
+.detalhe__observacao {
+  padding-top: var(--espaco-3);
+  border-top: 1px dashed var(--linha-forte);
+}
+
+.detalhe__subtitulo {
+  margin: 0 0 var(--espaco-2);
+  font-family: var(--fonte-titulo);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.detalhe__nota {
+  margin: 0;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 18px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detalhe__nota--vazia {
+  color: var(--tinta-suave);
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+}
+
+.detalhe__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-5);
+}
+
+.detalhe__acao {
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-pill);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+}
+
+.detalhe__acao--perigo {
+  margin-right: auto;
+  border-color: transparent;
+  color: var(--erro);
+  text-decoration: underline;
+}
+
+.detalhe__acao:focus-visible,
+.detalhe__fechar:focus-visible,
+.detalhe .nova__principal:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .detalhe {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 88dvh;
+    transform: none;
+    border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+    padding-bottom: calc(var(--espaco-5) + env(safe-area-inset-bottom));
+  }
+
+  .detalhe__dados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Post-its: lista e papel editável ---------- */
+
+.postits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+  margin: var(--espaco-5) 0 var(--espaco-4);
+}
+
+/* Respiro entre a última tarefa da lista e o botão de post-it. */
+.dia__lista + .pagina-direita__extras,
+.dia__lista + .postits {
+  margin-top: var(--espaco-5);
+}
+
+.grade__arrasto {
+  display: block;
+  cursor: grab;
+}
+
+.postits__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+}
+
+.postits__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.postits__novo {
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio-pill);
+  background-color: var(--manteiga);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.postits__vazio {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 14px;
+}
+
+.postits__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espaco-3);
+  margin: 0;
+  padding: var(--espaco-1) 0;
+  list-style: none;
+}
+
+.postits__lista > li {
+  min-width: 0;
+}
+
+.postit {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: var(--espaco-3);
+  border: 0;
+  border-radius: 2px;
+  background-color: var(--cor-postit);
+  color: var(--tinta);
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 17px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--sombra-papel);
+  transform: rotate(var(--giro, 0deg));
+  transition: transform var(--duracao) var(--curva);
+}
+
+.postit:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+
+.postit:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.postit__texto {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.papel-postit {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 61;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%) rotate(-0.6deg);
+  padding: var(--espaco-5);
+  border-radius: 4px 4px 14px 4px;
+  background-color: var(--cor-postit);
+  box-shadow: var(--sombra-elevada);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+}
+
+.papel-postit__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--espaco-3);
+}
+
+.papel-postit__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.papel-postit__campo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 150px;
+  padding: var(--espaco-3);
+  border: 1px dashed rgb(63 74 90 / 0.35);
+  border-radius: var(--raio-sm);
+  background: rgb(255 254 248 / 0.75);
+  color: var(--tinta);
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 18px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.papel-postit__campo:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.papel-postit__contador {
+  margin: var(--espaco-1) 0 var(--espaco-3);
+  text-align: right;
+  font-size: 13px;
+  color: var(--tinta-suave);
+}
+
+.papel-postit__cores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-1);
+  margin: 0 0 var(--espaco-3);
+  padding: 0;
+  border: 0;
+}
+
+.papel-postit__cores legend {
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.papel-postit__cor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.papel-postit__cor input {
+  position: absolute;
+  inset: 0;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.papel-postit__bolinha {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgb(63 74 90 / 0.25);
+  pointer-events: none;
+}
+
+.papel-postit__cor input:checked + .papel-postit__bolinha {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.papel-postit__cor input:focus-visible + .papel-postit__bolinha {
+  outline: 2px solid var(--tinta);
+  outline-offset: 4px;
+}
+
+.papel-postit__acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+}
+
+.papel-postit .nova__principal:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.papel-postit .nova__fechar:focus-visible,
+.papel-postit .nova__principal:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .papel-postit {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 88dvh;
+    transform: none;
+    border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+    padding-bottom: calc(var(--espaco-5) + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Post-it do tempo: papel azul-bebê com fita ---------- */
+
+.postit-tempo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  gap: 1px;
+  width: min(100%, 340px);
+  margin-top: var(--espaco-2);
+  padding: var(--espaco-3) var(--espaco-3) var(--espaco-2);
+  border-radius: 3px;
+  background-color: #d6e7f3;
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  box-shadow: var(--sombra-papel);
+  transform: rotate(0.8deg);
+}
+
+.postit-tempo::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 80px;
+  height: 20px;
+  transform: translateX(-50%) rotate(2deg);
+  background-image: repeating-linear-gradient(-45deg, rgb(255 253 247 / 0.5) 0 4px, transparent 4px 9px);
+}
+
+.postit-tempo__topo {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.postit-tempo__desenho {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+}
+
+.postit-tempo__cidade {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.postit-tempo__data {
+  margin: 0;
+  font-size: 12px;
+  color: #3f5566;
+  line-height: 1.25;
+}
+
+.postit-tempo__temperaturas {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.postit-tempo__sep {
+  /* Espaço igual dos dois lados da barra, para "28° / 13°" ficar regular. */
+  padding: 0 0.35em;
+  color: #3f5566;
+  font-weight: 400;
+}
+
+.postit-tempo__min {
+  color: #2f4a5e;
+}
+
+.postit-tempo__chuva {
+  margin-left: var(--espaco-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.postit-tempo__resumo {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.postit-tempo__lembrete {
+  margin: 0;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.postit-tempo__antiga {
+  margin: 0;
+  font-size: 13px;
+  color: #3f5566;
+}
+
+.postit-tempo__rodape {
+  margin: 0;
+  text-align: right;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.postit-tempo__rodape a,
+.postit-tempo__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--tinta);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.postit-tempo--vazio {
+  transform: none;
+  background-color: #fffef8;
+  justify-content: center;
+}
+
+.postit-tempo__convite {
+  margin: 0;
+  font-size: 16px;
+}
+
+.postit-tempo__detalhes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: #2f4a5e;
+}
+
+.postit-tempo__dica {
+  margin-top: var(--espaco-1);
+}
+
+.postit-tempo__dica-tipo {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  color: #3f5566;
+}
+
+.postit-tempo__humor {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  font-style: italic;
+}
+
+.postit-tempo__outra {
+  align-self: flex-start;
+  margin-top: var(--espaco-2);
+  min-height: 44px;
+  padding: 0 var(--espaco-2);
+  border: 1px dashed #3f5566;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.postit-tempo__outra:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .postit,
+  .botao-hoje {
+    transition: none !important;
+  }
+}
+
+/* ---------- Diálogos nativos (showModal): o <dialog> ocupa a tela e o papel fica centrado dentro dele ---------- */
+
+.caderno-dialogo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+.caderno-dialogo::backdrop {
+  background: rgb(63 74 90 / 0.25);
+}

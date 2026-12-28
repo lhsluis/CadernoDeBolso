@@ -1,0 +1,265 @@
+# Caderno de Bolso no Synology (passo a passo)
+
+Este guia coloca o Caderno de Bolso para rodar no seu NAS Synology, usando o **Container Manager** (o Docker do DSM). O site e a API sobem num container só. Quem acessa é o **proxy reverso HTTPS do próprio DSM**, que cuida do certificado.
+
+> **Onde entra o domínio.** Tudo que depende do endereço do site está marcado com **[DOMÍNIO]**. Ele **ainda não foi definido**. Não invente um: escolha o endereço quando tiver um, troque **[DOMÍNIO]** pelo seu (sem `https://`) e siga. Os lugares são: o `.env` (duas linhas `WEBAUTHN_...`), o proxy reverso do DSM e o certificado.
+
+---
+
+## 0. O que você vai precisar
+
+- Um Synology com DSM 7 e o pacote **Container Manager** instalado.
+- Acesso de administrador ao DSM e, se quiser, ao terminal por SSH (Painel de controle → Terminal e SNMP → Ativar SSH).
+- O código do projeto (a pasta `caderno` do PC, sem a pasta `node_modules` e sem o arquivo `.env`).
+- O **domínio** do site: **[DOMÍNIO]**. Sem ele dá para testar pelo IP da rede, mas o login por passkey e o certificado HTTPS só funcionam de verdade com o domínio.
+
+Tempo: a primeira construção da imagem demora alguns minutos (o NAS compila o site).
+
+---
+
+## 1. Preparar a pasta no NAS
+
+1. No **File Station**, crie a pasta `docker/caderno-de-bolso` (caminho: `/volume1/docker/caderno-de-bolso`).
+2. Copie para ela o conteúdo do projeto: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, as pastas `backend`, `frontend`, `deploy` e `scripts`. **Não copie** `CLAUDE.md`, `.claude`, `backend/instance`, `backend/.venv`, `frontend/node_modules` nem nenhum arquivo `.env`.
+3. Descubra o usuário dono das pastas do Docker. Pelo SSH, rode:
+
+   ```
+   id admin
+   ```
+
+   A saída mostra `uid=1026` e `gid=100`. Esses são os valores padrão do DSM e já estão no `.env.example` (`PUID=1026`, `PGID=100`). Se o seu for outro, anote os números: eles vão no `.env`.
+
+---
+
+## 2. Criar o arquivo `.env`
+
+1. Na pasta do projeto, copie `.env.example` para `.env`.
+   No File Station: clique com o botão direito em `.env.example` → Copiar → cole na mesma pasta → renomeie a cópia para `.env`.
+2. Abra o `.env` (Editor de texto do DSM ou o editor que preferir) e preencha:
+
+   - **`SECRET_KEY`**: a chave que protege sessões e o 2FA. Gere uma uma única vez, pelo SSH:
+
+     ```
+     sudo docker run --rm python:3.12.16-slim-bookworm python -c "import secrets; print(secrets.token_hex(32))"
+     ```
+
+     Copie a linha que aparecer e cole depois do `=`. **Guarde uma cópia desse valor em lugar seguro.** Trocar a chave depois desloga todo mundo e invalida o 2FA.
+   - **`PUID` e `PGID`**: os números do passo 1.3 (padrão 1026 e 100).
+   - **`WEBAUTHN_RP_ID` e `WEBAUTHN_ORIGINS`**: deixe **vazios** enquanto não tiver o domínio. Quando tiver, preencha:
+
+     ```
+     WEBAUTHN_RP_ID=[DOMÍNIO]
+     WEBAUTHN_ORIGINS=https://[DOMÍNIO]
+     ```
+
+     Atenção: a passkey fica presa a este domínio. Se trocar o domínio depois, as passkeys cadastradas deixam de funcionar.
+   - As demais linhas podem ficar como estão.
+
+3. Não compartilhe o `.env`. Ele é o único lugar com o segredo.
+
+---
+
+## 3. Subir o Caderno de Bolso
+
+**Opção A: pelo Container Manager (interface)**
+
+1. Container Manager → **Projeto** → **Criar**.
+2. Nome: `caderno-de-bolso`. Caminho: `/volume1/docker/caderno-de-bolso`. Fonte: **criar docker-compose.yml a partir da pasta existente** (o DSM encontra o `docker-compose.yml`).
+3. Avance e clique em **Concluído**. O DSM constrói a imagem e inicia o container. Acompanhe em **Projeto → caderno-de-bolso → Log**.
+
+**Opção B: pelo terminal (SSH)**
+
+```
+cd /volume1/docker/caderno-de-bolso
+sudo docker compose up -d --build
+```
+
+Para ver se o container está saudável:
+
+```
+sudo docker ps --filter name=caderno-de-bolso
+```
+
+O status deve ser `Up ... (healthy)`. Se aparecer `Restarting`, veja a seção de problemas comuns.
+
+**Conferir sem o proxy.** A porta 8090 só aceita conexão do próprio NAS (por segurança). Pelo SSH:
+
+```
+curl -s http://127.0.0.1:8090/api/v1/health
+```
+
+Resposta esperada: `{"status":"ok"}`.
+
+---
+
+## 4. Proxy reverso HTTPS do DSM [DOMÍNIO]
+
+O proxy é o componente do DSM que recebe `https://[DOMÍNIO]` e repassa para o container. Ele também é quem envia os cabeçalhos que o app precisa.
+
+**4.1 Certificado.** Painel de controle → **Segurança** → **Certificado** → **Adicionar** → Let's Encrypt → domínio **[DOMÍNIO]**. Depois, em **Configurar**, associe o certificado a esse domínio. (Precisa que o domínio aponte para o seu IP público e que a porta 443 esteja liberada no roteador.)
+
+**4.2 Regra do proxy.** Painel de controle → **Portal de login** → **Avançado** → **Proxy reverso** → **Criar**:
+
+| Campo | Valor |
+|---|---|
+| Descrição | Caderno de Bolso |
+| Origem: protocolo | HTTPS |
+| Origem: nome de host | **[DOMÍNIO]** |
+| Origem: porta | 443 |
+| Destino: protocolo | HTTP |
+| Destino: nome de host | localhost |
+| Destino: porta | 8090 |
+
+**4.3 Cabeçalhos personalizados.** Na mesma regra, aba **Cabeçalhos personalizados** (se o seu DSM mostrar a opção), adicione:
+
+- `X-Forwarded-Proto` = `https`
+- `X-Forwarded-Host` = **[DOMÍNIO]**
+
+O `X-Forwarded-For` (IP real de quem acessa) costuma já vir do próprio DSM. Ele é importante: sem ele, todos os acessos aparecem com o IP do NAS e o limite de tentativas de login fica compartilhado. Confira no passo 4.4.
+
+**4.4 Conferir os cabeçalhos.** No PC, abra `https://[DOMÍNIO]/` e confira:
+
+- O cadeado aparece e o site abre.
+- Pelo SSH, o cabeçalho HSTS deve aparecer no acesso HTTPS e **não** aparecer no acesso por IP:
+
+  ```
+  curl -sI -H "X-Forwarded-Proto: https" http://127.0.0.1:8090/ | grep -i strict
+  ```
+
+  Saída esperada: `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
+
+---
+
+## 5. Primeiro acesso: convite e administrador
+
+O cadastro só acontece com um **convite**. Os convites são criados pela linha de comando dentro do container (nunca por uma página pública).
+
+1. Gere um convite (válido por 30 minutos):
+
+   ```
+   sudo docker exec -it caderno-de-bolso flask invite create --count 1 --minutes 30
+   ```
+
+   A primeira linha da saída é o código, no formato `XXXX-XXXX-XXXX`.
+2. Abra o site **[DOMÍNIO]**, clique em criar conta e use o código.
+3. Transforme essa conta em administrador:
+
+   ```
+   sudo docker exec -it caderno-de-bolso flask user promote seu@email.com
+   ```
+
+Outros comandos úteis: `flask user count` (quantos cadastrados), `flask user disable-2fa <email>` (desativa o 2FA de alguém que perdeu o acesso, por exemplo depois de trocar a `SECRET_KEY`), `flask user promote <email> --revoke` (tira o admin).
+
+Esqueceu a senha de alguém: `sudo docker exec -it caderno-de-bolso flask user reset-password seu@email.com`. A senha temporária aparece uma vez; ela vale 24 horas, encerra as sessões da conta e obriga a troca no próximo acesso. 2FA e passkeys não mudam. Use `--yes` só em automação.
+
+---
+
+## 6. Backup diário
+
+Os backups ficam em `/volume1/docker/caderno-de-bolso/dados/backups`:
+
+- `diarios/`: as últimas **7** cópias diárias.
+- `semanais/`: as últimas **4** cópias semanais.
+- `antes-de-subir/`: uma cópia feita sempre que o container inicia, antes de migrar o banco (as últimas 5).
+- `antes-da-restauracao/`: o banco que estava no ar antes de cada restauração (as últimas 10).
+
+Cada cópia passa por uma verificação de integridade. Uma cópia com problema é apagada e o erro aparece no log.
+
+**Agendar (uma vez):** Painel de controle → **Agendador de tarefas** → Criar → **Tarefa definida pelo usuário** → **Script definido pelo usuário**.
+
+- Usuário: **root**
+- Programação: **diariamente**, por exemplo 03:00
+- Comando: `sh /volume1/docker/caderno-de-bolso/deploy/backup-diario.sh`
+
+Para testar agora, em **Ações** → **Executar** e depois confira se surgiu um arquivo em `dados/backups/diarios/`.
+
+**Recomendação:** o backup fica no mesmo NAS. Para se proteger de um defeito no disco, use o **Hyper Backup** para copiar a pasta `dados/backups` para outro disco, outro NAS ou a nuvem.
+
+### Restaurar um backup
+
+1. Escolha o arquivo em `dados/backups` (por exemplo `diarios/app-20261228-030000-123456.db`). O caminho que você digita é relativo a `dados/backups`.
+2. Pelo SSH:
+
+   ```
+   cd /volume1/docker/caderno-de-bolso
+   sudo sh deploy/restaurar-backup.sh diarios/app-20261228-030000-123456.db
+   ```
+
+3. O script pede para digitar `RESTAURAR`. Ele para o app, confere o backup, guarda o banco atual em `antes-da-restauracao/` e volta a subir o app.
+
+Se o backup estiver danificado, o script não mexe em nada e sobe o app com o banco que já estava.
+
+**Banco danificado e app reiniciando em loop.** Se o banco atual estiver corrompido, o app não sobe: a cópia de segurança da subida falha, o container para e o Docker tenta de novo sem parar (`Restarting`). Nesse caso, a restauração continua valendo. O próprio script para o container que estiver reiniciando e restaura o backup escolhido. O banco danificado não se perde: o arquivo principal é guardado em `antes-da-restauracao/` com o nome `app-danificado-...db`, para análise. Os arquivos `-wal` e `-shm` ao lado também são guardados, **se ainda existirem**: durante o loop de reinício, o próprio SQLite pode apagá-los ao tentar abrir o banco danificado. Depois da restauração, o app sobe normalmente.
+
+---
+
+## 7. Atualizar e voltar à versão anterior
+
+**Atualizar**
+
+1. Guarde a versão atual como "anterior" (assim dá para voltar):
+
+   ```
+   sudo docker tag caderno-de-bolso:local caderno-de-bolso:anterior
+   ```
+
+2. Copie os arquivos novos do projeto para a pasta, **sem sobrescrever o `.env`** e sem apagar `dados/`.
+3. Construa e suba:
+
+   ```
+   cd /volume1/docker/caderno-de-bolso
+   sudo docker compose up -d --build
+   ```
+
+Antes de migrar o banco, o container faz a cópia `antes-de-subir/`. Se a migração falhar, o app não sobe e o erro aparece no log.
+
+**Voltar à versão anterior**
+
+1. No `.env`, troque `VERSAO_IMAGEM=local` por `VERSAO_IMAGEM=anterior`.
+2. Suba sem construir de novo:
+
+   ```
+   sudo docker compose up -d
+   ```
+
+3. Se a versão nova já tinha alterado o banco (migrou), a versão antiga pode não entender o banco. Nesse caso, restaure a cópia de antes da atualização:
+
+   ```
+   sudo sh deploy/restaurar-backup.sh antes-de-subir/<nome do arquivo>.db
+   ```
+
+Depois de confirmar que tudo voltou, você pode trocar `VERSAO_IMAGEM` de novo para `local` quando for atualizar outra vez.
+
+---
+
+## 8. Problemas comuns
+
+| O que aparece | O que fazer |
+|---|---|
+| Container reinicia sem parar (`Restarting`) | Veja o log: `sudo docker logs caderno-de-bolso`. Causas comuns: `SECRET_KEY` vazia ou curta (mínimo 32 caracteres) ou faltando. |
+| Log diz "Sem permissão de escrita em /data/banco" | `PUID` e `PGID` do `.env` não batem com o dono das pastas. Refaça o passo 1.3 e ajuste o `.env`. |
+| Log diz "A migração falhou" | Não force a subida. Veja a mensagem acima dela no log. A cópia de antes está em `dados/backups/antes-de-subir/`. |
+| Log diz "A cópia de segurança falhou (o banco pode estar danificado)" e o container reinicia em loop | Restaure um backup íntegro com `sudo sh deploy/restaurar-backup.sh diarios/<arquivo>.db` (seção 6). O script para o container que está reiniciando e guarda o banco danificado em `antes-da-restauracao/`. |
+| O site abre, mas sem cadeado (HTTP) | Confirme que a regra do proxy usa HTTPS na origem e que o certificado está associado ao domínio (passo 4.1). |
+| Sem a linha HSTS no domínio | Falta o cabeçalho `X-Forwarded-Proto: https` no proxy (passo 4.3). |
+| Passkey responde erro de configuração | `WEBAUTHN_RP_ID` e `WEBAUTHN_ORIGINS` estão vazios. Preencha com o domínio (passo 2) e reinicie. |
+| Login pede código do 2FA e você não tem mais acesso | Um administrador roda `flask user disable-2fa <email>` (passo 5). |
+| Muitas tentativas de login bloqueadas de uma vez só | O DSM não está enviando o `X-Forwarded-For`. Confira o passo 4.3. |
+| O build demora ou o NAS fica lento | Normal na primeira vez. O container usa até 384 MB de memória e 1 processador. Construa com o NAS menos ocupado. |
+| Trocou a `SECRET_KEY` e todo mundo caiu | Esperado: a chave mudou. Os usuários entram de novo. Quem tinha 2FA usa `disable-2fa` e reativa no Perfil. |
+
+Para ver o estado geral a qualquer momento:
+
+```
+sudo docker ps --filter name=caderno-de-bolso
+sudo docker logs --tail 50 caderno-de-bolso
+```
+
+---
+
+## Resumo de segurança desta instalação
+
+- A porta 8090 fica presa ao `127.0.0.1` do NAS: só o proxy do DSM chega até ela.
+- O container roda com um usuário comum (não root), sem capacidades extras, com sistema de arquivos somente leitura. Escreve apenas no banco, nos backups e numa pasta temporária.
+- Memória e processador têm limite (384 MB e 1 CPU).
+- O `.env` e a pasta `dados/` nunca vão para o git nem para a imagem.

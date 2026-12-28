@@ -1,0 +1,330 @@
+/* Adesivos de emoji: emoji nativo com contorno branco recortado, sombra leve e inclinação pequena.
+   Contorno e sombra são em em, então crescem junto com o emoji. */
+
+.adesivo {
+  --giro: 0deg;
+  display: inline-block;
+  line-height: 1;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Segoe UI Symbol', sans-serif;
+  transform: rotate(var(--giro));
+  filter:
+    drop-shadow(0.035em 0 0 #fff) drop-shadow(-0.035em 0 0 #fff) drop-shadow(0 0.035em 0 #fff) drop-shadow(0 -0.035em 0 #fff)
+    drop-shadow(0 0.07em 0.07em rgb(60 40 20 / 0.28));
+  pointer-events: none;
+  user-select: none;
+  animation: adesivo-colar 0.32s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+
+/* Mês e Semana, dentro da etiqueta: um pouco maior que o texto, sem roubar o título. */
+.adesivo--pequeno {
+  font-size: 1.15em;
+}
+
+/* Cartão do dia e lista do dia: 30 px. */
+.adesivo--medio {
+  font-size: 30px;
+}
+
+/* Papel do post-it (no papel e no cartão da lista) e detalhe: 36 px, o mesmo do editor. */
+.adesivo--grande {
+  font-size: 36px;
+}
+
+@keyframes adesivo-colar {
+  from {
+    opacity: 0;
+    transform: rotate(var(--giro)) scale(1.4) translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--giro)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adesivo {
+    animation: none;
+  }
+}
+
+/* Campo de adesivo no formulário da atividade. */
+
+.adesivo-form__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.adesivo-form__amostra {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.adesivo-form__vazio {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+/* Seletor: painel no estilo do caderno. No celular, vira folha de baixo. */
+
+.seletor-adesivo {
+  display: grid;
+  gap: 0.6rem;
+  width: min(22rem, 100%);
+  padding: 0.85rem;
+  background: #fffdf6;
+  border: 1px solid #e3d8bf;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgb(60 40 20 / 0.18);
+  color: #3b2f22;
+}
+
+.seletor-adesivo__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.seletor-adesivo__titulo {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.seletor-adesivo__botao,
+.seletor-adesivo__categoria,
+.seletor-adesivo__celula {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.seletor-adesivo__botao {
+  padding: 0 0.7rem;
+  border-color: #d8cbb0;
+  background: #fff;
+}
+
+.seletor-adesivo__categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.seletor-adesivo__categoria {
+  padding: 0 0.55rem;
+  border-color: #e3d8bf;
+  font-size: 0.85rem;
+}
+
+.seletor-adesivo__categoria[aria-pressed='true'] {
+  background: #3b2f22;
+  color: #fffdf6;
+}
+
+.seletor-adesivo__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.2rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 0.1rem;
+}
+
+.seletor-adesivo__celula {
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+.seletor-adesivo__celula:hover,
+.seletor-adesivo__celula:focus-visible,
+.seletor-adesivo__categoria:focus-visible,
+.seletor-adesivo__botao:focus-visible {
+  outline: 2px solid #3b2f22;
+  outline-offset: 1px;
+}
+
+.seletor-adesivo__busca,
+.seletor-adesivo__colar {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid #d8cbb0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+
+.seletor-adesivo__colar-linha {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.seletor-adesivo__colar-linha .seletor-adesivo__colar {
+  flex: 1;
+  min-width: 0;
+}
+
+.seletor-adesivo__vazio,
+.seletor-adesivo__aviso {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.seletor-adesivo__aviso {
+  color: #9a2a1d;
+}
+
+@media (max-width: 640px) {
+  .seletor-adesivo {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 70vh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    z-index: 70;
+  }
+
+  .seletor-adesivo__grade {
+    max-height: 30vh;
+  }
+}
+
+/* Adesivos nos cartões e no papel do post-it. */
+
+/* Mês e Semana: o adesivo fica na mesma linha do título, sem aumentar a altura da etiqueta. */
+.etiqueta__adesivo {
+  margin: -0.2em 0.2em -0.2em 0;
+  vertical-align: middle;
+}
+
+/* Canto: o adesivo fica no alto à direita do pai (que precisa ser position: relative). */
+.adesivo-canto {
+  position: absolute;
+  z-index: 1;
+}
+
+/* Linha do dia: o bloco não corta o adesivo, que sai uns 3 px do canto superior direito.
+   O título reserva a faixa à direita, para não ficar embaixo dele nem do ícone de observação. */
+.linha-dia__bloco.linha-dia__bloco--com-adesivo {
+  overflow: visible;
+  /* A caixa do emoji tem ~43 px de largura: o título e o ícone param antes dela. */
+  padding-right: 50px;
+}
+
+.linha-dia__bloco.linha-dia__bloco--com-adesivo > .adesivo-canto {
+  top: -3px;
+  right: 0;
+}
+
+/* Lista do dia: o adesivo fica dentro do cartão, no canto superior direito. O cartão reserva a faixa dele. */
+.dia__tarefa:has(> .adesivo-canto) {
+  padding-right: calc(var(--espaco-3) + 50px);
+}
+
+.dia__tarefa > .adesivo-canto {
+  top: 3px;
+  right: 6px;
+}
+
+.detalhe__adesivo {
+  margin-left: auto;
+}
+
+.postit {
+  position: relative;
+}
+
+/* Cartão do post-it na lista: o texto deixa a faixa de baixo e a da direita livres quando há adesivos. */
+.postit:has(.postit__adesivos) {
+  padding-right: 44px;
+  padding-bottom: 48px;
+}
+
+.postit__adesivos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.postit__adesivo {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.papel-postit__area {
+  position: relative;
+}
+
+/* Com adesivos, o papel reserva uma faixa embaixo e outra à direita: o texto não passa por elas. */
+.papel-postit__campo--com-adesivos {
+  min-height: 250px;
+  padding-right: 44px;
+  padding-bottom: 48px;
+}
+
+.papel-postit__adesivos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.papel-postit__adesivo {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.papel-postit__adesivo:focus-visible {
+  outline: 2px dashed #3b2f22;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.papel-postit__adesivos-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.papel-postit__adicionar,
+.papel-postit__remover-adesivo {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid #d8cbb0;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.papel-postit__contagem-adesivos {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}

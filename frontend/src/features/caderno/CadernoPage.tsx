@@ -1,0 +1,617 @@
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { AbasMeses } from '../../components/caderno/AbasMeses';
+import { Caderno } from '../../components/caderno/Caderno';
+import { IlustracaoEstacao } from '../../components/caderno/IlustracaoEstacao';
+import { PostItTempo } from '../../components/caderno/PostItTempo';
+import { useSairDaConta } from '../../components/conta/useSairDaConta';
+import { AvisoOffline } from '../../components/conexao/AvisoOffline';
+import type { AtividadeCorpo, Nota } from '../../api/types';
+import { mensagemParaUsuario } from '../../lib/apiErrors';
+import { chaveData, dataPorExtenso, estacaoDoMes, NOMES_MESES, semanaDe, type DataCivil, type DiaCalendario, type InicioSemana } from '../../lib/calendario';
+import { useAtividades } from './dados/useAtividades';
+import { useRecuperacaoDeRede } from './dados/useRecuperacaoDeRede';
+import { useCategorias } from './dados/useCategorias';
+import { useCores } from './dados/useCores';
+import { useNotas } from './dados/useNotas';
+import { usePrevisao } from './dados/usePrevisao';
+import { diferencaEmDias, somarDias } from './dados/rascunhoAtividade';
+import { estadoDaUrl, paramsDoEstado, type EstadoCaderno, type Visao } from './estadoUrl';
+import {
+  chaveDe,
+  dataDeChave,
+  faixaDaSemana,
+  faixaDoAno,
+  faixaDoDia,
+  faixaDoMes,
+  itensPorDia,
+  notasDaSemana,
+  notasDoDia,
+  previsaoDoDia,
+  segundaDaSemana,
+  type ItemDia,
+} from './periodos';
+import { diaAoEscolherMes, faixaDaSemanaTexto, numeroDaSemana, passoDaVisao, tituloDaVisao, UNIDADE_DAS_SETAS } from './titulos';
+import { useUltimo } from './useUltimo';
+import { VisaoAno } from './visoes/VisaoAno';
+import { VisaoDia } from './visoes/VisaoDia';
+import { useCentralizarItem, type AlvoBusca } from './useCentralizarItem';
+import { VisaoMes } from './visoes/VisaoMes';
+import { VisaoSemana } from './visoes/VisaoSemana';
+import { PaginaDireita } from './PaginaDireita';
+import { CabecalhoCaderno } from './CabecalhoCaderno';
+import { CategoriasDialogo } from './dialogos/CategoriasDialogo';
+import { DetalheAtividade } from './dialogos/DetalheAtividade';
+import { EscolhaEscopo } from './dialogos/EscolhaEscopo';
+import { FormularioAtividade } from './dialogos/FormularioAtividade';
+import type { DadosPostIt } from '../../components/caderno/PostIts';
+import type { ModoEdicao } from './dialogos/regrasFormulario';
+import '../../components/caderno/mesa.css';
+import './CadernoPage.css';
+
+const INICIO_PADRAO: InicioSemana = 0;
+const MINUTO_PADRAO_DO_DIA = 7 * 60;
+
+/** O que está aberto por cima da página. */
+type Janela =
+  | { tipo: 'detalhe'; id: string }
+  | { tipo: 'escopo-editar'; id: string }
+  | { tipo: 'escopo-excluir'; id: string }
+  | { tipo: 'formulario'; modo: ModoEdicao; dataInicial: string }
+  | { tipo: 'categorias' }
+  | null;
+
+function minutosDe(horario: string): number {
+  const [hh, mm] = horario.split(':').map(Number);
+  return hh * 60 + mm;
+}
+
+/** Converte a semana (7 dias) em duas metades, como na amostra: quatro à esquerda e três à direita. */
+function metadesDaSemana(dias: DiaCalendario[]): [DiaCalendario[], DiaCalendario[]] {
+  return [dias.slice(0, 4), dias.slice(4)];
+}
+
+/** Mensagem curta para o aviso no topo; o erro nunca mostra o texto cru da API. */
+function erroParaTexto(erro: unknown): string {
+  return mensagemParaUsuario(erro);
+}
+
+/**
+ * Caderno real, na página inicial. A visão e a data ficam na URL (?visao=&data=), para recarregar e
+ * voltar funcionarem. Os dados são carregados só para o intervalo visível.
+ */
+export function CadernoPage() {
+  const { user, refreshUser } = useAuth();
+  useRecuperacaoDeRede(user?.id ?? null, refreshUser);
+  const [params, setParams] = useSearchParams();
+  // "Agora" acompanha o relógio, uma vez por minuto: a linha do dia e o "hoje" viram sozinhos na virada.
+  const [agora, setAgora] = useState(() => new Date());
+  const hoje = chaveDe({ ano: agora.getFullYear(), mes: agora.getMonth(), dia: agora.getDate() });
+  const estado = estadoDaUrl(params, hoje);
+  const { visao, data } = estado;
+  const inicio: InicioSemana = user?.week_start === 1 ? 1 : INICIO_PADRAO;
+  const civil = dataDeChave(data);
+  const hojeCivil = dataDeChave(hoje);
+  const [janela, setJanela] = useState<Janela>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [avisoLocal, setAvisoLocal] = useState<string | null>(null);
+  const [erroNotasFechado, setErroNotasFechado] = useState<string | null>(null);
+  // Item escolhido na busca: ao chegar no dia, o caderno o centraliza.
+  const [alvo, setAlvo] = useState<AlvoBusca | null>(null);
+  const sairDaConta = useSairDaConta();
+
+  useEffect(() => {
+    const intervalo = window.setInterval(() => setAgora(new Date()), 60_000);
+    return () => window.clearInterval(intervalo);
+  }, []);
+
+  function irPara(parcial: Partial<EstadoCaderno>) {
+    setParams(paramsDoEstado({ visao, data, ...parcial }));
+  }
+
+  // Intervalos: a visão de ano, mês ou semana carrega a faixa inteira; a página da direita carrega o dia.
+  const faixaEsq = visao === 'ano' ? faixaDoAno(civil.ano) : visao === 'mes' ? faixaDoMes(civil.ano, civil.mes, inicio) : visao === 'semana' ? faixaDaSemana(data, inicio) : faixaDoDia(data);
+  const faixaDir = visao === 'semana' ? faixaEsq : faixaDoDia(data);
+  const segunda = segundaDaSemana(data, inicio);
+
+  const atEsq = useAtividades(faixaEsq.from, faixaEsq.to);
+  const atDir = useAtividades(faixaDir.from, faixaDir.to);
+  const notas = useNotas(visao === 'semana' ? faixaEsq.from : data, visao === 'semana' ? faixaEsq.to : data);
+  const categorias = useCategorias();
+  const cores = useCores();
+  const previsao = usePrevisao();
+
+  // Mantém o que já foi carregado enquanto um novo período chega (sem tela vazia).
+  const itensEsq = useUltimo(atEsq.itens);
+  const itensDir = useUltimo(atDir.itens);
+  const notasBrutas = useUltimo(notas.itens);
+
+  const porDiaEsq = useMemo(() => itensPorDia(itensEsq ?? [], { from: faixaEsq.from, to: faixaEsq.to }), [itensEsq, faixaEsq.from, faixaEsq.to]);
+  const porDiaDia = useMemo(() => itensPorDia(itensDir ?? [], { from: data, to: data }), [itensDir, data]);
+  const itensDoDia: ItemDia[] = porDiaDia[data] ?? [];
+  const notasLista: Nota[] = notasBrutas ?? [];
+  const postIts = visao === 'semana' ? notasDaSemana(notasLista, segunda) : notasDoDia(notasLista, data);
+
+  const [metadeEsq, metadeDir] = metadesDaSemana(semanaDe(civil, inicio));
+  const chaveHoje = hoje;
+  const hojeDesabilitado = data === hoje;
+  const feitas = itensDoDia.filter((item) => item.feita).length;
+  // Dia ainda carregando não mostra "0 atividades"; se a leitura falhou, a página da direita mostra o erro.
+  const carregandoDia = itensDir === undefined;
+  const erroDia = atDir.erro && itensDir === undefined ? atDir.erro : null;
+  const contagem = erroDia
+    ? ''
+    : carregandoDia
+      ? 'Carregando…'
+      : `${itensDoDia.length} ${itensDoDia.length === 1 ? 'atividade' : 'atividades'}${itensDoDia.length > 0 ? ` · ${feitas} feita${feitas === 1 ? '' : 's'}` : ''}`;
+
+  // Linha de "agora" e rolagem do dia.
+  const minutoAtual = data === hoje ? agora.getHours() * 60 + agora.getMinutes() : null;
+  const primeiraComHora = itensDoDia.find((item) => item.horario);
+  const minutoFoco = minutoAtual ?? (primeiraComHora?.horario ? minutosDe(primeiraComHora.horario) : MINUTO_PADRAO_DO_DIA);
+  // Só centraliza com o dia lido e na tela; a troca de período mantém os itens antigos enquanto chega o novo.
+  const prontoParaCentralizar = visao === 'dia' && itensDir !== undefined && !atDir.carregando && !atDir.atualizando;
+  const anuncioBusca = useCentralizarItem({
+    alvo,
+    pronto: prontoParaCentralizar,
+    dataAtual: data,
+    visaoDia: visao === 'dia',
+    onConcluido: () => setAlvo(null),
+  });
+
+  // Erro e aviso do topo. Um aviso por vez: local, saída da conta, ação falha, depois a leitura dos post-its.
+  const erroPrincipal = atEsq.erro && itensEsq === undefined ? atEsq.erro : null;
+  const avisoNotas = notas.erro && notas.erro !== erroNotasFechado ? notas.erro : null;
+  const textoAviso = avisoLocal ?? sairDaConta.erro ?? atEsq.aviso ?? atDir.aviso ?? avisoNotas;
+  const aviso = textoAviso ? { texto: textoAviso, tentar: !avisoLocal && !sairDaConta.erro && !atEsq.aviso && !atDir.aviso && avisoNotas ? () => void notas.recarregar() : null } : null;
+  function fecharAviso() {
+    setAvisoLocal(null);
+    sairDaConta.limparErro();
+    atEsq.limparAviso();
+    atDir.limparAviso();
+    setErroNotasFechado(notas.erro);
+  }
+
+  // Tempo: só com cidade; sem cidade, um convite; fora do alcance da previsão, nada.
+  const cidadeDoPerfil = user?.city?.name ?? null;
+  const diaPrevisao = previsaoDoDia(previsao.previsao, data);
+  let tempo: ReactNode = null;
+  if (!cidadeDoPerfil) {
+    tempo = <PostItTempo cidade={null} dia={null} desatualizado={false} />;
+  } else if (previsao.erro && previsao.previsao === undefined) {
+    tempo = (
+      <aside className="postit-tempo postit-tempo--vazio" aria-label="Previsão do tempo">
+        <p className="postit-tempo__convite">Previsão indisponível agora.</p>
+        <button type="button" className="postit-tempo__link" onClick={() => void previsao.recarregar()}>
+          Tentar de novo
+        </button>
+      </aside>
+    );
+  } else if (diaPrevisao && previsao.previsao) {
+    tempo = (
+      <PostItTempo
+        cidade={previsao.previsao.city?.name ?? cidadeDoPerfil}
+        dia={diaPrevisao}
+        desatualizado={previsao.previsao.stale}
+      />
+    );
+  }
+
+  // ----- Navegação -----
+  function escolherMes(mes: number) {
+    irPara({ data: diaAoEscolherMes(civil.ano, mes, hojeCivil) });
+  }
+
+  function navegar(sentido: 1 | -1) {
+    irPara({ data: passoDaVisao(visao, data, sentido) });
+  }
+
+  function escolherDiaCivil(dia: DataCivil) {
+    irPara({ data: chaveDe(dia) });
+  }
+
+  // ----- Ações sobre as atividades -----
+  function abrirDetalhe(item: ItemDia) {
+    setJanela({ tipo: 'detalhe', id: item.id });
+  }
+
+  function encontrarItem(id: string): ItemDia | undefined {
+    return Object.values(porDiaEsq).flat().find((i) => i.id === id) ?? itensDoDia.find((i) => i.id === id);
+  }
+
+  async function acaoAtividade(acao: () => Promise<unknown>) {
+    setAvisoLocal(null);
+    setOcupado(true);
+    try {
+      await acao();
+    } catch (falha) {
+      setAvisoLocal(erroParaTexto(falha));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  function alternarFeita(item: ItemDia) {
+    void atEsq.concluir(item.origem, !item.feita);
+  }
+
+  function mudarCor(item: ItemDia, cor: string) {
+    void atEsq.mudarCor(item.origem, cor);
+  }
+
+  /** Move pelo dia de origem e de destino: o período acompanha o deslocamento. */
+  function moverItem(item: ItemDia, diaOrigem: string, diaDestino: string) {
+    if (diaOrigem === diaDestino) return;
+    const deslocamento = diferencaEmDias(diaOrigem, diaDestino);
+    const novaData = somarDias(item.origem.date, deslocamento);
+    void atEsq.mover(item.origem, novaData);
+  }
+
+  function iniciarEdicao(item: ItemDia) {
+    if (item.origem.occurrence_date === null) {
+      setJanela({ tipo: 'formulario', modo: { tipo: 'serie', serie: item.origem }, dataInicial: data });
+      return;
+    }
+    setJanela({ tipo: 'escopo-editar', id: item.id });
+  }
+
+  /** Só esta ocorrência: abre o formulário com os campos dela. */
+  function editarSoEsta(item: ItemDia) {
+    setJanela({ tipo: 'formulario', modo: { tipo: 'ocorrencia', item: item.origem }, dataInicial: item.dia });
+  }
+
+  /** Toda a série: lê a série inteira antes, para o rascunho não partir da ocorrência. */
+  async function editarSerieToda(item: ItemDia) {
+    setAvisoLocal(null);
+    setOcupado(true);
+    try {
+      const serie = await atEsq.carregarSerie(item.origem);
+      setJanela({ tipo: 'formulario', modo: { tipo: 'serie', serie }, dataInicial: item.dia });
+    } catch (falha) {
+      setAvisoLocal(erroParaTexto(falha));
+      setJanela(null);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function excluirItem(item: ItemDia, todaASerie: boolean) {
+    await acaoAtividade(async () => {
+      if (todaASerie || item.origem.occurrence_date === null) await atEsq.excluirSerie(item.origem);
+      else await atEsq.cancelarOcorrencia(item.origem);
+      setJanela(null);
+    });
+  }
+
+  async function guardarFormulario(corpo: AtividadeCorpo) {
+    if (janela?.tipo !== 'formulario') return;
+    const { modo } = janela;
+    if (modo.tipo === 'nova') await atEsq.criar(corpo);
+    else if (modo.tipo === 'serie') await atEsq.editarSerie(modo.serie, corpo);
+    else await atEsq.editarOcorrencia(modo.item, corpo);
+    setJanela(null);
+    if (modo.tipo === 'nova' && corpo.date !== data) irPara({ data: corpo.date });
+  }
+
+  // ----- Post-its (erros viram mensagem no papel) -----
+  async function criarPostIt(dados: DadosPostIt) {
+    try {
+      await notas.criar(
+        visao === 'semana'
+          ? { scope: 'week', date: segunda, text: dados.texto, color: dados.cor, stickers: dados.adesivos }
+          : { scope: 'day', date: data, text: dados.texto, color: dados.cor, stickers: dados.adesivos },
+      );
+    } catch (falha) {
+      throw new Error(erroParaTexto(falha));
+    }
+  }
+
+  async function editarPostIt(id: string, dados: DadosPostIt) {
+    const nota = notasLista.find((n) => String(n.id) === id);
+    if (!nota) throw new Error('Este post-it não está mais aqui. Atualize a página.');
+    try {
+      await notas.editar(nota, { text: dados.texto, color: dados.cor, stickers: dados.adesivos });
+    } catch (falha) {
+      throw new Error(erroParaTexto(falha));
+    }
+  }
+
+  async function excluirPostIt(id: string) {
+    const nota = notasLista.find((n) => String(n.id) === id);
+    if (!nota) throw new Error('Este post-it não está mais aqui. Atualize a página.');
+    try {
+      await notas.excluir(nota);
+    } catch (falha) {
+      throw new Error(erroParaTexto(falha));
+    }
+  }
+
+  // ----- Cores salvas -----
+  async function salvarCor(cor: string) {
+    try {
+      await cores.adicionar(cor);
+    } catch (falha) {
+      setAvisoLocal(erroParaTexto(falha));
+    }
+  }
+
+  async function removerCor(cor: string) {
+    try {
+      await cores.remover(cor);
+    } catch (falha) {
+      setAvisoLocal(erroParaTexto(falha));
+    }
+  }
+
+  // ----- Cabeçalho da página da esquerda -----
+  const textoDoTitulo =
+    visao === 'mes' ? (
+      <>
+        {NOMES_MESES[civil.mes]} <span className="pagina__ano-discreto">{civil.ano}</span>
+      </>
+    ) : visao === 'semana' ? (
+      <>
+        {faixaDaSemanaTexto(civil, inicio)}{' '}
+        <span className="pagina__semana-numero">
+          (<span className="semana-longa">semana </span>
+          <span className="semana-curta">sem. </span>
+          {numeroDaSemana(civil, inicio)})
+        </span>
+      </>
+    ) : (
+      tituloDaVisao(visao, civil)
+    );
+
+  const setas = UNIDADE_DAS_SETAS[visao];
+  const cabecalhoEsquerda = (
+    <header className="pagina__cabecalho">
+      <IlustracaoEstacao estacao={estacaoDoMes(civil.mes)} dobra={visao === 'semana'} />
+      <div className="pagina__linha-mes">
+        <h2 className="pagina__titulo">{textoDoTitulo}</h2>
+        <p className="pagina__ano">
+          <button type="button" className="pagina__seta" aria-label={setas.anterior} onClick={() => navegar(-1)}>
+            ‹
+          </button>
+          <button type="button" className="pagina__seta" aria-label={setas.proxima} onClick={() => navegar(1)}>
+            ›
+          </button>
+        </p>
+      </div>
+      {itensEsq === undefined && !erroPrincipal && (
+        <p className="caderno__estado" aria-live="polite">
+          Carregando…
+        </p>
+      )}
+    </header>
+  );
+
+  let conteudoEsquerda: ReactNode;
+  if (erroPrincipal) {
+    conteudoEsquerda = (
+      <div className="caderno__estado caderno__estado--erro" role="alert">
+        <p>{erroPrincipal}</p>
+        <button type="button" className="nova__principal" onClick={() => void atEsq.recarregar()}>
+          Tentar de novo
+        </button>
+      </div>
+    );
+  } else if (visao === 'ano') {
+    conteudoEsquerda = (
+      <VisaoAno
+        ano={civil.ano}
+        inicio={inicio}
+        mesSelecionado={civil.mes}
+        itens={porDiaEsq}
+        onEscolherMes={(mes) => {
+          irPara({ visao: 'mes', data: diaAoEscolherMes(civil.ano, mes, hojeCivil) });
+        }}
+        onEscolherDia={(dia: DiaCalendario) => irPara({ visao: 'dia', data: chaveData(dia) })}
+        chaveHoje={chaveHoje}
+      />
+    );
+  } else if (visao === 'mes') {
+    conteudoEsquerda = (
+      <VisaoMes
+        ano={civil.ano}
+        mes={civil.mes}
+        inicio={inicio}
+        diaSelecionado={civil.dia}
+        chaveHoje={chaveHoje}
+        itens={porDiaEsq}
+        onEscolherDia={escolherDiaCivil}
+        onMover={moverItem}
+      />
+    );
+  } else if (visao === 'semana') {
+    conteudoEsquerda = (
+      <VisaoSemana
+        dias={metadeEsq}
+        chaveSelecionada={data}
+        chaveHoje={chaveHoje}
+        itens={porDiaEsq}
+        onEscolherDia={(dia) => escolherDiaCivil(dia)}
+        onMover={moverItem}
+      />
+    );
+  } else {
+    conteudoEsquerda = (
+      <VisaoDia
+        itens={itensDoDia}
+        onAlternarFeita={alternarFeita}
+        onAbrirDetalhe={abrirDetalhe}
+        minutoFoco={minutoFoco}
+        minutoAtual={minutoAtual}
+      />
+    );
+  }
+
+  // Remonta (e repete a virada) só quando muda o período mostrado; clicar num dia do mês não remonta.
+  const periodo = visao === 'ano' ? `${civil.ano}` : visao === 'mes' ? `${civil.ano}-${civil.mes}` : visao === 'semana' ? segunda : data;
+  const paginaEsquerda = (
+    <div key={`${visao}|${periodo}`} className={`pagina-esquerda caderno-virar visao-${visao}`}>
+      {cabecalhoEsquerda}
+      {conteudoEsquerda}
+    </div>
+  );
+
+  const titulosDireita = visao === 'semana' ? faixaDaSemanaTexto(civil, inicio) : dataPorExtenso(civil);
+
+  const paginaDireita = (
+    <PaginaDireita
+      semana={visao === 'semana'}
+      titulo={titulosDireita}
+      estacao={estacaoDoMes(civil.mes)}
+      apenasSemHora={visao === 'dia'}
+      itensDoDia={itensDoDia}
+      diasDaSemana={metadeDir}
+      itensDaSemana={porDiaEsq}
+      chaveSelecionada={data}
+      chaveHoje={chaveHoje}
+      onEscolherDia={(dia) => escolherDiaCivil(dia)}
+      onMoverNaSemana={moverItem}
+      notas={postIts}
+      onCriarPostIt={criarPostIt}
+      onEditarPostIt={editarPostIt}
+      onExcluirPostIt={excluirPostIt}
+      tempo={visao === 'semana' ? null : tempo}
+      carregandoDia={carregandoDia}
+      erroDia={erroDia}
+      onTentarDia={() => void atDir.recarregar()}
+      onAlternarFeita={alternarFeita}
+      onMudarCor={mudarCor}
+      onAbrirDetalhe={abrirDetalhe}
+      minhasCores={cores.cores ?? []}
+      onSalvarCor={(cor) => void salvarCor(cor)}
+      onRemoverCor={(cor) => void removerCor(cor)}
+      contagem={contagem}
+    />
+  );
+
+  // ----- Diálogos -----
+  const itemDaJanela = janela && 'id' in janela ? encontrarItem(janela.id) : undefined;
+
+  return (
+    <main className="amostra caderno-real">
+      <div className="amostra__conteudo">
+        <CabecalhoCaderno
+          visao={visao}
+          onMudar={(novo: Visao) => irPara({ visao: novo })}
+          onAdicionar={() => setJanela({ tipo: 'formulario', modo: { tipo: 'nova' }, dataInicial: data })}
+          onHoje={() => irPara({ data: hoje })}
+          hojeDesabilitado={hojeDesabilitado}
+          onAbrirDia={(novo) => {
+            setAlvo(novo);
+            irPara({ visao: 'dia', data: novo.dia });
+          }}
+          admin={Boolean(user?.is_admin)}
+          onCategorias={() => setJanela({ tipo: 'categorias' })}
+          onSair={() => void sairDaConta.sair()}
+        />
+
+        <AvisoOffline />
+        <p className="sr-only" aria-live="polite">{anuncioBusca}</p>
+        {aviso && (
+          <div className="caderno__aviso" role="alert">
+            <p>{aviso.texto}</p>
+            <div className="caderno__aviso-acoes">
+              {aviso.tentar && (
+                <button type="button" className="botao-tentar" onClick={aviso.tentar}>
+                  Tentar de novo
+                </button>
+              )}
+              <button type="button" className="caderno__fechar-aviso" onClick={fecharAviso}>
+                Fechar aviso
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="amostra__mesa entra" style={{ '--i': 2 } as CSSProperties}>
+          <Caderno
+            paginaEsquerda={paginaEsquerda}
+            paginaDireita={paginaDireita}
+            abas={<AbasMeses mesSelecionado={civil.mes} mesAtual={civil.ano === hojeCivil.ano ? hojeCivil.mes : null} onEscolher={escolherMes} />}
+          />
+        </div>
+      </div>
+
+      {janela?.tipo === 'formulario' && (
+        <FormularioAtividade
+          modo={janela.modo}
+          dataInicial={janela.dataInicial}
+          categorias={categorias.itens ?? []}
+          cores={cores.cores ?? []}
+          onSalvarCor={async (cor) => {
+            await cores.adicionar(cor);
+          }}
+          onRemoverCor={async (cor) => {
+            await cores.remover(cor);
+          }}
+          onGuardar={guardarFormulario}
+          onFechar={() => setJanela(null)}
+        />
+      )}
+
+      {janela?.tipo === 'detalhe' && itemDaJanela && (
+        <DetalheAtividade
+          item={itemDaJanela}
+          categorias={categorias.itens ?? []}
+          ocupado={ocupado}
+          onConcluir={() => alternarFeita(itemDaJanela)}
+          onEditar={() => iniciarEdicao(itemDaJanela)}
+          onExcluir={() => setJanela({ tipo: 'escopo-excluir', id: itemDaJanela.id })}
+          onMover={(novoDia) => moverItem(itemDaJanela, itemDaJanela.dia, novoDia)}
+          onFechar={() => setJanela(null)}
+        />
+      )}
+
+      {janela?.tipo === 'escopo-editar' && itemDaJanela && (
+        <EscolhaEscopo
+          titulo="Editar repetição"
+          texto="Esta atividade se repete. Você quer mudar só esta ocorrência ou a série inteira?"
+          ocupado={ocupado}
+          opcoes={[
+            { rotulo: 'Só esta', acao: () => editarSoEsta(itemDaJanela) },
+            { rotulo: 'Toda a série', acao: () => void editarSerieToda(itemDaJanela) },
+          ]}
+          onFechar={() => setJanela(null)}
+        />
+      )}
+
+      {janela?.tipo === 'escopo-excluir' && itemDaJanela && (
+        <EscolhaEscopo
+          titulo="Excluir atividade"
+          texto={
+            itemDaJanela.origem.occurrence_date === null
+              ? 'Excluir esta atividade? Ela sai de todos os dias.'
+              : 'Esta atividade se repete. Você quer excluir só esta ocorrência ou a série inteira?'
+          }
+          ocupado={ocupado}
+          opcoes={
+            itemDaJanela.origem.occurrence_date === null
+              ? [{ rotulo: 'Excluir', perigo: true, acao: () => void excluirItem(itemDaJanela, true) }]
+              : [
+                  { rotulo: 'Só esta', perigo: true, acao: () => void excluirItem(itemDaJanela, false) },
+                  { rotulo: 'Toda a série', perigo: true, acao: () => void excluirItem(itemDaJanela, true) },
+                ]
+          }
+          onFechar={() => setJanela(null)}
+        />
+      )}
+
+      {janela?.tipo === 'categorias' && (
+        <CategoriasDialogo
+          onFechar={() => setJanela(null)}
+          cores={cores.cores ?? []}
+          onSalvarCor={async (cor) => {
+            await cores.adicionar(cor);
+          }}
+          onRemoverCor={async (cor) => {
+            await cores.remover(cor);
+          }}
+        />
+      )}
+    </main>
+  );
+}

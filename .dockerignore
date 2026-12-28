@@ -1,0 +1,60 @@
+# Contexto do build da imagem (Dockerfile na raiz). Fora da imagem: segredos, dados, ferramentas, testes e cópias.
+
+# Segredos e configuração local (o .env de produção nunca entra na imagem)
+**/.env
+**/.env.*
+**/.flaskenv
+**/*.pem
+**/*.key
+
+# Arquivos privados do assistente e da máquina
+CLAUDE.md
+.claude
+start.ps1
+
+# Dados, banco local e backups (o banco de produção fica no volume, não na imagem)
+backend/instance
+dados
+data
+backups
+**/backups
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.db.bak*
+**/*.sqlite3
+**/*export*.json
+**/*.log
+
+# Ambientes e dependências locais
+**/.venv
+**/venv
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+
+# Testes, caches e cobertura
+backend/tests
+frontend/e2e
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.coverage
+**/htmlcov
+
+# Git, CI, documentação e planejamento (não são necessários para rodar)
+.git
+.github
+.gitattributes
+.gitignore
+.gitleaks.toml
+.editorconfig
+.dockerignore
+docs
+README.md
+ROADMAP.md
+roadmap.html
+roadmap_v1.0.md

@@ -1,0 +1,32 @@
+# Web e ORM
+Flask==3.1.3
+Werkzeug==3.1.9
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.44
+Flask-Migrate==4.1.0
+
+# Auth, CSRF, rate limit, CORS
+Flask-Login==0.6.3
+Flask-WTF==1.2.2
+Flask-Limiter==3.12
+Flask-Cors==6.0.1
+
+# Validação e configuração
+pydantic==2.12.3
+python-dotenv==1.2.2
+# Banco de fusos (zoneinfo) para o Windows, que não traz o tzdata do sistema.
+tzdata==2026.5
+
+# Servir o build da SPA (Vite) junto com a API em produção
+whitenoise==6.12.0
+
+# Servidor de produção (Gunicorn não roda no Windows; use no container)
+gunicorn==23.0.0
+
+# 2FA (TOTP, RFC 6238) opcional por usuário; cryptography cifra o segredo TOTP (Fernet, services/totp_crypto.py)
+pyotp==2.10.0
+cryptography==50.0.0
+
+# Passkeys (WebAuthn, login sem senha): py_webauthn. pyOpenSSL fixado na 26.5.1 (correção de segurança; compatível com cryptography 50)
+webauthn==2.7.1
+pyOpenSSL==26.5.1

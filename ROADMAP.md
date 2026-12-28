@@ -1,0 +1,130 @@
+# Roadmap: Caderno de Bolso
+
+> Sempre que este arquivo mudar, atualize também `roadmap.html` (os dados ficam no bloco `<script type="application/json" id="dados">`). Os dois precisam ter os mesmos itens e os mesmos status.
+
+Legenda: `[x]` feito · `[ ]` pendente · *(em andamento)* · *(bloqueado)*
+
+Status em 2026-12-28:
+- Fase 0 concluída: base do projeto, licença e start.ps1 para rodar no seu computador.
+- Fase 1 concluída: entrada, cadastro com convite, perfil, convites do administrador, redefinição de senha pelo administrador e acesso pelos outros aparelhos da rede local. Testado de ponta a ponta com o servidor real, no computador e no celular.
+- Fase 2 concluída: visual aprovado por você, componentes, cores, ilustrações, paisagens que mudam por estação e capa de caderno fechado na entrada. Telas conferidas em 375, 768, 1366 e 1920 px.
+- Fase 3 concluída: atividades, categorias, mês, dia, detalhe, post-its, adesivos, previsão do tempo com dicas e aviso para testar, tudo ligado ao banco real.
+- Fase 4 em andamento: semana, ano, repetição, arrastar, busca prontos; falta o seu teste nas telas reais.
+- Fase 5 em andamento: instalação como app, leitura offline e página de Ajuda prontas (testadas no computador, com simulação); faltam o teste no celular real e o teste da passkey em aparelho real.
+- Fase 6 em andamento: Docker, guia de deploy e backup com restauração testada prontos; faltam o README com imagens, a publicação no GitHub, o CI, o domínio e o deploy no Synology real.
+- "Depois da v1" segue planejado.
+- Testes de hoje: 210 do servidor e 199 do site, todos passando. O teste de navegador completo ainda vai rodar no fim.
+
+## Decisões vigentes
+
+- Banco: SQLite em modo WAL, num volume do NAS.
+- Containers: 1 só. O Flask serve também o site, atrás do proxy HTTPS do DSM.
+- Nome definitivo: Caderno de Bolso (2026-12-28).
+- Convite: código XXXX-XXXX-XXXX de uso único; vale 7 dias pela tela e 30 minutos pela linha de comando.
+- Sessão de 30 dias.
+- Domínio: AINDA A DEFINIR (necessário para passkey e deploy).
+
+## Fase 0 · Fundação · concluída
+
+- [x] Git iniciado no repositório
+- [x] Arquivos de repositório: .gitignore, .gitattributes e .editorconfig
+- [x] ROADMAP.md e roadmap.html, painel de evolução autocontido, no modelo de outro projeto
+- [x] README.md com o estado atual do projeto
+- [x] Esqueleto do backend: Flask, SQLAlchemy, Alembic e Pydantic, com camadas routes, services e domain
+- [x] Esqueleto do frontend: React, Vite e TypeScript, com CSS próprio
+- [x] start.ps1 para rodar localmente (API 5010, site 5183)
+- [x] Licença do projeto: MIT com Commons Clause
+
+## Fase 1 · Acesso · concluída
+
+- [x] Backend de convites e login: código de uso único consumido na mesma transação do cadastro; primeiro convite e primeiro admin pela linha de comando
+- [x] Telas de entrada (login)
+- [x] Tela de cadastro com convite
+- [x] Tela de perfil do usuário
+- [x] Tela de convites do admin: criar, listar e revogar
+- [x] Redefinição de senha pelo administrador, com troca obrigatória no próximo acesso
+- [x] Acesso por outros aparelhos da rede local, com chave de sessão própria de cada instalação
+- [x] Teste de ponta a ponta com o backend real (computador e celular)
+- [x] Testes de isolamento entre usuários (item de outro usuário responde 404)
+
+## Fase 2 · Caderno · concluída
+
+- [x] Papel, paleta pastel e variáveis de cor
+- [x] Fontes Klee One e Zen Maru Gothic hospedadas no app, com acentos do português conferidos
+- [x] Componentes: botões, cartões, campos e abas dos meses
+- [x] Seletor de cor: cores prontas, código de cor livre e "minhas cores" salvas
+- [x] Layout responsivo: caderno em tela cheia no computador e adaptado ao celular
+- [x] Cabeçalho do caderno: botão "Hoje", data por extenso e número da semana
+- [x] Ilustrações originais por estação (colinas, nuvens, folhas)
+- [x] Paisagens novas: duas por estação, que mudam a cada login e uma vez por dia
+- [x] Capa de caderno fechado na tela de entrada
+- [x] Componentes de post-it e do post-it do tempo
+- [x] Marca: favicons, ícones e logo a partir da arte do usuário
+- [x] Acertos visuais finais: marcas da visão Ano, título repetido na Semana e cabeçalho no tablet
+- [x] Telas conferidas em 375, 768, 1366 e 1920 px
+- [x] Aprovação do visual pelo usuário
+
+## Fase 3 · Planejar · concluída
+
+- [x] Atividades salvas no servidor: criar, editar, concluir e excluir, com título, nota, data ou período, hora opcional, categoria, cor e concluída
+- [x] Categorias salvas no servidor
+- [x] Notas do dia e cores salvas no servidor
+- [x] Post-its de semana salvos no servidor
+- [x] Camada de dados do caderno no site, provada com o servidor real
+- [x] Tela para criar, editar, concluir e excluir atividades, ligada ao banco real
+- [x] Tela de categorias, ligada ao banco real
+- [x] Visão de mês: grade; no celular, grade compacta com a lista do dia abaixo
+- [x] Visão de dia de 24 horas: horários, tarefas sem hora e nota livre
+- [x] Detalhe da atividade, com observação
+- [x] Post-its de dia, de semana e do tempo na tela, com dados reais
+- [x] Adesivos de emoji em atividades e post-its
+- [x] Previsão do tempo: escolha da cidade no perfil, com umidade, UV, sensação térmica, vento e chuva
+- [x] Dicas do tempo: 76 dicas, úteis e bem-humoradas, de acordo com a previsão
+- [x] Aviso para você quando as telas reais estiverem prontas para testar
+
+## Fase 4 · Visão completa · em andamento
+
+- [x] Visão de semana: 7 colunas; no celular, lista por dia
+- [x] Visão de ano: 12 minicalendários com pontos nas cores do dia
+- [x] Repetição diária, semanal, mensal ou anual salva no servidor, com exceções por ocorrência
+- [x] Repetição na tela: criar, editar e mudar só uma ocorrência
+- [x] Arrastar atividade para outro dia, com alternativa por toque
+- [x] Busca de atividades salva no servidor
+- [x] Tela de busca de atividades
+- [x] Busca que abre o dia da atividade e a centraliza na tela
+- [ ] Teste do usuário nas telas reais *(em andamento)*
+
+## Fase 5 · PWA e conta · em andamento
+
+- [x] Instalação como app no computador (testada no Chrome, com simulação)
+- [x] Leitura offline do que já foi aberto (apagada ao sair; salvar exige internet; testada no computador, com simulação)
+- [x] Página de Ajuda com diagramas, no menu Conta
+- [x] Verificação em duas etapas no servidor (código do aplicativo autenticador e códigos de recuperação)
+- [x] Telas da verificação em duas etapas no perfil e no login
+- [x] Chave de acesso (passkey) no servidor, com desafio de uso único
+- [x] Telas da chave de acesso no perfil e no login, testadas com leitor simulado do Chrome
+- [ ] App instalado e leitura offline testados num celular real (depende de HTTPS)
+- [ ] Chave de acesso (passkey) testada em aparelho real (depende do domínio)
+
+## Fase 6 · Deploy · em andamento
+
+- [x] Dockerfile e compose do Synology: 1 container, porta 8090 (testado em Docker no computador: imagem de 303 MB, cerca de 90 MB de memória)
+- [x] Guia de deploy
+- [x] Migrações do banco protegidas contra perda de dados, com testes
+- [x] Backup diário com restauração testada, inclusive com o banco corrompido
+- [ ] README com imagens e instalação testada com Docker *(em andamento)*
+- [ ] Publicação no GitHub *(em andamento)*
+- [ ] CI com testes e checagem de segredos: arquivos criados, ainda não executados no GitHub *(em andamento)*
+- [ ] Definir o domínio
+- [ ] Deploy no Synology real, com backup agendado
+
+## Depois da v1 · planejada
+
+- [ ] Lembretes por push
+- [ ] Feriados
+- [ ] Adesivos soltos na página
+- [ ] Capa abrindo ao entrar
+- [ ] Arrastar atividades por toque
+- [ ] Impressão em PDF
+- [ ] Caderno compartilhado
+- [ ] Google Agenda

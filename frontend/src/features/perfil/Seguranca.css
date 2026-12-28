@@ -1,0 +1,132 @@
+/* Segurança da conta no Perfil: blocos dentro da folha, sem diálogos. */
+.seguranca__bloco {
+  display: grid;
+  gap: var(--espaco-3);
+  padding-top: var(--espaco-4);
+  margin-top: var(--espaco-4);
+  border-top: 1px dashed var(--linha-forte);
+}
+
+.titulo-secao + .seguranca__bloco {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: none;
+}
+
+.seguranca__bloco + .seguranca__bloco {
+  margin-top: var(--espaco-5);
+}
+
+.seguranca__subtitulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.seguranca__subtitulo--menor {
+  font-size: 1.125rem;
+}
+
+.seguranca__selo {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 2px var(--espaco-3);
+  border-radius: var(--raio-pill);
+  border: 1.5px solid var(--tinta-suave);
+  color: var(--tinta-suave);
+}
+
+.seguranca__selo--on {
+  background: var(--salvia);
+  color: var(--tinta);
+}
+
+.seguranca__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.seguranca__qr {
+  justify-self: center;
+  width: 220px;
+  height: 220px;
+  max-width: 100%;
+  padding: var(--espaco-2);
+  border-radius: var(--raio-sm);
+  background: #fff;
+  border: 1px solid var(--linha);
+}
+
+.seguranca__segredo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.seguranca__segredo code,
+.seguranca__codigos code {
+  font-family: var(--fonte-mono, ui-monospace, monospace);
+  font-size: 0.9375rem;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+  color: var(--tinta);
+}
+
+.seguranca__codigos {
+  list-style: none;
+  margin: 0;
+  padding: var(--espaco-3);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espaco-2) var(--espaco-4);
+  border-radius: var(--raio-sm);
+  border: 1px dashed var(--linha-forte);
+  background: var(--papel);
+}
+
+.seguranca__codigos-painel {
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.seguranca__passkeys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espaco-2);
+}
+
+.seguranca__passkey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2) var(--espaco-3);
+  padding: var(--espaco-3);
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--linha);
+  background: var(--papel);
+}
+
+.seguranca__passkey-dados {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 480px) {
+  .seguranca__codigos {
+    grid-template-columns: 1fr;
+  }
+}

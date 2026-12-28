@@ -1,0 +1,355 @@
+/* Telas de acesso e páginas privadas. Visual de caderno: capa fechada sobre a mesa, folhas de papel. */
+
+/* ---------- Entrada: logo do Caderno de Bolso e folha do formulário ---------- */
+.cena {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espaco-6) var(--espaco-4);
+}
+
+.entrada {
+  width: min(100%, 420px);
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.entrada__marca {
+  display: grid;
+  justify-items: center;
+  gap: var(--espaco-1);
+  text-align: center;
+}
+
+.entrada__logo {
+  height: clamp(96px, 24vh, 200px);
+  width: auto;
+}
+
+.entrada__nome {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.entrada__folha {
+  padding: var(--espaco-6);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-papel);
+  animation: entrar-folha 600ms var(--curva) both;
+}
+
+.entrada__folha .titulo-secao {
+  margin-bottom: var(--espaco-5);
+}
+
+/* ---------- Papel e títulos ---------- */
+.papel {
+  background-color: var(--papel-claro);
+  background-image: radial-gradient(circle at 1px 1px, rgb(63 74 90 / 0.12) 1px, transparent 0);
+  background-size: 24px 24px;
+  border: 1px solid var(--linha);
+}
+
+.titulo-secao {
+  font-family: var(--fonte-titulo);
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--tinta);
+  padding-bottom: var(--espaco-2);
+  border-bottom: 2px dashed var(--linha-forte);
+  margin-bottom: var(--espaco-4);
+}
+
+.titulo-secao--menor {
+  font-size: 1.375rem;
+}
+
+.texto-suave {
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+}
+
+.rodape-folha {
+  margin-top: var(--espaco-5);
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+.rodape-folha a,
+.cabecalho__link {
+  color: var(--tinta);
+  font-weight: 600;
+  text-decoration-color: var(--salvia);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Formulários ---------- */
+.formulario {
+  display: grid;
+  gap: var(--espaco-4);
+}
+
+.grade-dois {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espaco-3);
+  align-items: start; /* Nome e Sobrenome com rótulo e caixa na mesma altura (a dica de um não estica o outro) */
+}
+
+.botao--largo {
+  width: 100%;
+  margin-top: var(--espaco-2);
+}
+
+.escolha {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3) var(--espaco-5);
+  align-items: center;
+}
+
+.escolha .campo__rotulo {
+  width: 100%;
+}
+
+.escolha__opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.escolha__opcao input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--salvia);
+}
+
+.campo__select {
+  appearance: auto;
+}
+
+.linha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  align-items: flex-end;
+}
+
+.linha-acoes .campo {
+  min-width: 160px;
+}
+
+/* ---------- Páginas privadas ---------- */
+.pagina-central {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--espaco-6) var(--espaco-4);
+}
+
+.folha-simples {
+  width: min(100%, 420px);
+  padding: var(--espaco-6);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-papel);
+  display: grid;
+  gap: var(--espaco-4);
+}
+
+.app {
+  min-height: 100dvh;
+  padding-bottom: var(--espaco-10);
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--espaco-4);
+}
+
+.cabecalho__marca {
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--tinta);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.cabecalho__logo {
+  height: 48px;
+  width: auto;
+}
+
+.cabecalho__nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espaco-1);
+}
+
+.cabecalho__link {
+  background: none;
+  border: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--espaco-3);
+  display: inline-flex;
+  align-items: center;
+  font-size: 1rem;
+}
+
+.cabecalho__sair {
+  color: var(--tinta-suave);
+}
+
+.pagina {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--espaco-4);
+  display: grid;
+  gap: var(--espaco-5);
+}
+
+.folha {
+  padding: var(--espaco-6);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-papel);
+  display: grid;
+  gap: var(--espaco-4);
+  align-content: start;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+}
+
+.atalhos .botao {
+  text-decoration: none;
+}
+
+/* Convites */
+.convite-novo {
+  margin-top: var(--espaco-5);
+  padding: var(--espaco-4);
+  border-radius: var(--raio);
+  background: var(--salvia);
+  display: grid;
+  gap: var(--espaco-2);
+}
+
+.convite-novo .texto-suave {
+  color: var(--tinta);
+}
+
+.convite-novo__codigo {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+
+.lista-convites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.lista-convites__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-3);
+  padding: var(--espaco-3) var(--espaco-4);
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio);
+}
+
+.lista-convites__item p {
+  margin: 0;
+}
+
+.lista-convites__codigo {
+  font-family: var(--fonte-titulo);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* ---------- Animações (uma entrada suave) ---------- */
+@keyframes entrar-folha {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 600px) {
+  .cena {
+    place-items: start center;
+    padding: var(--espaco-4) var(--espaco-3) var(--espaco-8);
+  }
+
+
+
+
+
+  .grade-dois {
+    grid-template-columns: 1fr;
+  }
+
+  .cabecalho {
+    padding: var(--espaco-3) var(--espaco-3) 0;
+  }
+
+  .pagina {
+    padding: var(--espaco-3);
+  }
+
+  .folha {
+    padding: var(--espaco-5) var(--espaco-4);
+  }
+
+  .linha-acoes .botao {
+    width: 100%;
+  }
+}

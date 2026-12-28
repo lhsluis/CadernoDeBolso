@@ -1,0 +1,514 @@
+/* Página Caderno de Bolso: mesa, barra superior, cabeçalhos das páginas e a visão da semana. */
+
+/* Ao rolar até um item, ele para acima da barra fixa de visões (celular) */
+html:has(.amostra) {
+  scroll-padding-bottom: 150px;
+}
+
+.amostra {
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: var(--espaco-3) 0 136px;
+  background-color: var(--papel-mesa);
+  color: var(--tinta);
+}
+
+.amostra__conteudo {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1880px;
+  margin: 0 auto;
+}
+
+.amostra__mesa {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Botão Hoje no cabeçalho (celular); no computador e no tablet ele fica na barra de visões. */
+.amostra__topo {
+  align-items: center;
+}
+
+.amostra__hoje {
+  display: inline-flex;
+  align-self: center;
+  margin-left: auto;
+}
+
+@media (min-width: 640px) {
+  .amostra__hoje {
+    display: none;
+  }
+}
+
+/* Celular: título e visões ocupam pouco; as visões ficam fixas embaixo. */
+.amostra__barra {
+  display: block;
+  padding: var(--espaco-3) var(--espaco-4) 0;
+}
+
+.amostra__topo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--espaco-2);
+}
+
+.amostra__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.amostra__selo {
+  display: none;
+}
+
+.raminho {
+  display: none;
+}
+
+/* Espelho do cabeçalho da semana (só no computador, ver a regra de 1024 px). */
+.pagina__cabecalho--espelho {
+  display: none;
+}
+
+/* Cabeçalho de cada página: faixa da estação, mês e ano */
+.pagina__cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  margin-bottom: var(--espaco-4);
+}
+
+.pagina__linha-mes {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+}
+
+.pagina-esquerda .pagina__titulo {
+  text-wrap: balance;
+}
+
+.pagina__bloco-titulo {
+  min-width: 0;
+}
+
+.pagina__ano {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 14px;
+}
+
+.pagina__ano span {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Setas pequenas, na mesma linha do mês */
+.pagina__seta {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-pill);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pagina__titulo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.pagina__dia-semana {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 14px;
+}
+
+.pagina__contagem {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 14px;
+}
+
+.pagina-direita {
+  min-width: 0;
+}
+
+/* Post-its e post-it do tempo, abaixo da lista do dia */
+.pagina-direita__extras {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Cabeçalho do dia: "Segunda-feira," e a data numa linha cada (celular); seguidas no computador */
+.pagina__titulo--data {
+  font-size: clamp(22px, 6vw, 26px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.pagina__data-semana {
+  display: block;
+}
+
+.pagina__semana-numero {
+  color: var(--tinta-suave);
+  font-size: 0.8em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Semana: no celular "(sem. 53)"; no computador e no tablet, "(semana 53)" */
+.semana-longa {
+  display: none;
+}
+
+.semana-curta {
+  display: inline;
+}
+
+@media (min-width: 640px) {
+  .pagina__titulo--data {
+    font-size: clamp(22px, 2.6vw, 30px);
+  }
+
+  .pagina__data-semana {
+    display: inline;
+  }
+
+  .semana-longa {
+    display: inline;
+  }
+
+  .semana-curta {
+    display: none;
+  }
+}
+
+/* Página do dia: título e contagem empilhados, para não quebrar no meio */
+.pagina-direita .pagina__cabecalho {
+  margin-bottom: var(--espaco-4);
+}
+
+/* Visão da semana: sete colunas no computador, lista no celular */
+.semana {
+  display: grid;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-4);
+  padding: 0;
+  list-style: none;
+}
+
+.semana__dia {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--espaco-2);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--espaco-2) var(--espaco-3);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background-color: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.semana__dia[aria-pressed='true'] {
+  background-color: rgb(242 222 155 / 0.45);
+  border-color: var(--linha-forte);
+}
+
+.semana__cabeca {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 52px;
+}
+
+.semana__nome {
+  color: var(--tinta-suave);
+  font-size: 12px;
+}
+
+.semana__numero {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.semana__etiquetas {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.semana__etiquetas .grade__mais {
+  padding-left: 2px;
+}
+
+@media (min-width: 640px) {
+  .amostra__barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaco-4);
+    padding: var(--espaco-5) var(--espaco-4) var(--espaco-4);
+  }
+
+  .amostra__titulo {
+    font-size: 30px;
+  }
+
+  .amostra__topo {
+    align-items: center;
+  }
+
+  .semana {
+    grid-template-columns: repeat(var(--colunas, 7), minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .semana__dia {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--espaco-2) 4px;
+  }
+
+  .semana__cabeca {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .semana__numero {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Computador: o caderno ocupa a janela; só a página interna rola se faltar altura. */
+  .amostra {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: var(--espaco-3) 0 24px;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  /* Recorta o que sai da tela (a fita) sem virar rolagem da página. */
+  .caderno-real {
+    overflow: clip;
+  }
+
+  /* Margem direita maior: as abas dos meses saem da borda do caderno. */
+  .amostra__conteudo {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 clamp(80px, 6vw, 96px) 0 clamp(40px, 4vw, 76px);
+  }
+
+  .amostra__mesa {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .amostra__titulo {
+    font-size: clamp(26px, 2vw, 34px);
+  }
+
+  .raminho {
+    display: block;
+    width: 34px;
+    height: 34px;
+    align-self: center;
+  }
+
+  .amostra__barra {
+    margin-bottom: var(--espaco-3);
+    padding: 0;
+  }
+
+  .pagina__titulo {
+    font-size: clamp(26px, 2vw, 36px);
+  }
+
+  .pagina-direita .pagina__cabecalho {
+    margin-bottom: var(--espaco-4);
+  }
+}
+
+/* Celular: a página ocupa a tela de borda a borda, com cabeçalho mínimo */
+@media (max-width: 639px) {
+  .livro__pagina {
+    padding: var(--espaco-3) var(--espaco-3) var(--espaco-4);
+  }
+
+  .livro__pagina--direita {
+    border-top: 1px dashed var(--linha-forte);
+  }
+
+  .pagina__titulo {
+    font-size: 26px;
+  }
+
+  .pagina__cabecalho {
+    margin-bottom: var(--espaco-3);
+  }
+
+
+  .pagina__contagem {
+    font-size: 13px;
+  }
+}
+
+/* Computador: páginas ocupam a altura fixa do caderno; a semana e a lista esticam até o pé da página */
+@media (min-width: 1024px) {
+  .livro__pagina {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pagina-esquerda,
+  .pagina-direita {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pagina-direita--semana .semana,
+  .visao-semana .semana {
+    flex: 1 1 auto;
+  }
+
+  .pagina-direita--semana .nota {
+    margin-top: auto;
+  }
+
+  /* Página da direita na semana: espelho invisível do cabeçalho da esquerda, para as colunas começarem na mesma linha. */
+  .pagina__cabecalho--espelho {
+    display: flex;
+  }
+
+  .pagina__linha-mes--espelho {
+    visibility: hidden;
+  }
+
+  .pagina__cabecalho--espelho .pagina__seta {
+    display: inline-block;
+  }
+
+  .semana li {
+    display: flex;
+    min-height: 0;
+  }
+
+  .semana__dia {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amostra *,
+  .amostra *::before,
+  .amostra *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Computador: texto das grades e listas cresce com a tela (mínimo de 12 px nas etiquetas e títulos). */
+@media (min-width: 1024px) {
+  .grade {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+  }
+
+  .grade__dias {
+    flex: 1 1 auto;
+  }
+
+  .grade__numero {
+    font-size: clamp(14px, 0.9vw, 18px);
+  }
+
+  .grade__cabecalho {
+    font-size: clamp(13px, 0.7vw, 15px);
+  }
+
+  .dia__hora,
+  .linha-dia__rotulo {
+    font-size: clamp(13px, 0.5vw + 8px, 15px);
+  }
+
+  .pagina-direita__extras .postit-tempo {
+    margin-top: var(--espaco-3);
+  }
+}
+
+/* Celular: a lista e os extras cabem na largura da página, sem estourar. */
+@media (max-width: 639px) {
+  .pagina-direita__extras {
+    gap: var(--espaco-2);
+  }
+}
+
+.dia__lista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dia__item,
+.pagina-direita,
+.pagina-direita__extras {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amostra .postit,
+  .amostra .botao-hoje {
+    transition: none !important;
+  }
+}

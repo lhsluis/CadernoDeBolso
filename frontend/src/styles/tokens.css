@@ -1,0 +1,53 @@
+/* Tokens do caderno: cores, espaçamento, raios, sombras, fontes e durações. */
+:root {
+  /* Papel e mesa */
+  --papel: #fbf6ea;
+  --papel-claro: #fffdf7;
+  --papel-mesa: #efe6d2;
+  --linha: #d9cfba;
+  --linha-forte: #c7b99c;
+
+  /* Tinta: a suave tem 5.38:1 sobre o papel (mínimo WCAG AA é 4.5:1) */
+  --tinta: #3f4a5a;
+  --tinta-suave: #5c6677;
+  --erro: #a4462e;
+
+  /* Pastéis */
+  --salvia: #a9c5a0;
+  --ceu: #b5d3e0;
+  --pessego: #f3c6a8;
+  --rosa-cha: #e9b7be;
+  --lavanda: #c9bfe0;
+  --manteiga: #f2de9b;
+
+  /* Espaçamento em múltiplos de 4 px */
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-5: 20px;
+  --espaco-6: 24px;
+  --espaco-8: 32px;
+  --espaco-10: 40px;
+  --espaco-12: 48px;
+
+  /* Raios */
+  --raio-sm: 6px;
+  --raio: 12px;
+  --raio-lg: 20px;
+  --raio-pill: 999px;
+
+  /* Sombras suaves de papel */
+  --sombra-papel: 0 1px 2px rgb(63 74 90 / 0.08), 0 6px 16px -8px rgb(63 74 90 / 0.22);
+  --sombra-elevada: 0 2px 4px rgb(63 74 90 / 0.08), 0 14px 32px -14px rgb(63 74 90 / 0.3);
+
+  /* Fontes: títulos em Klee One, textos em Zen Maru Gothic */
+  --fonte-titulo: 'Klee One', 'Comic Sans MS', cursive;
+  --fonte-texto: 'Zen Maru Gothic', system-ui, sans-serif;
+
+  /* Durações */
+  --duracao-rapida: 150ms;
+  --duracao: 250ms;
+  --duracao-lenta: 500ms;
+  --curva: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
