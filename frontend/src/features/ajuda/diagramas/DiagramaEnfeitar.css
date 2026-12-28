@@ -1,0 +1,75 @@
+/* Desenho "Quero enfeitar a página": barra de botões, papel com linhas e dois adesivos soltos. */
+
+.enfeitar__barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.enfeitar__botao {
+  padding: 4px 10px;
+  border: 1px dashed var(--tinta-suave);
+  border-radius: 999px;
+  background: var(--papel-claro);
+  font-size: 0.85rem;
+  color: var(--tinta);
+}
+
+.enfeitar__botao--ligado {
+  border-style: solid;
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.enfeitar__pagina {
+  position: relative;
+  min-height: 140px;
+  padding: 16px 14px;
+  border-radius: var(--raio-sm);
+  background-color: var(--papel-claro);
+  background-image: radial-gradient(circle at 1px 1px, rgb(63 74 90 / 0.12) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.enfeitar__linha {
+  display: block;
+  height: 6px;
+  width: 80%;
+  margin-bottom: 12px;
+  border-radius: 3px;
+  background: rgb(63 74 90 / 0.18);
+}
+
+.enfeitar__linha--curta {
+  width: 52%;
+}
+
+.enfeitar__adesivo {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  transform: rotate(var(--giro));
+}
+
+.enfeitar__adesivo svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.enfeitar__adesivo--canto {
+  top: 10px;
+  right: 12px;
+}
+
+.enfeitar__adesivo--meio {
+  right: 44%;
+  bottom: 14px;
+}
+
+.enfeitar__adesivo--selecionado {
+  outline: 2px dashed var(--tinta);
+  outline-offset: 4px;
+  border-radius: var(--raio-sm);
+}

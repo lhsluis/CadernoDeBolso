@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { CORES_PRONTAS } from '../cor/paleta';
 import { contarCaracteres, limitarCaracteres } from '../../lib/textoCaracteres';
 import type { AdesivoPostIt } from '../../api/types';
@@ -29,6 +29,8 @@ export interface PostItsProps {
   onCriar: (dados: DadosPostIt) => void | Promise<void>;
   onEditar: (id: string, dados: DadosPostIt) => void | Promise<void>;
   onExcluir: (id: string) => void | Promise<void>;
+  /** Entrada do modo de adesivos, no cabeçalho (fica fora do caminho do texto). */
+  entradaAdesivos?: ReactNode;
 }
 
 const LIMITE_TEXTO = 1000;
@@ -74,7 +76,7 @@ function posicaoInicial(indice: number, largura: number, altura: number): [numbe
  * adesivos: arrastar (mouse ou toque), setas do teclado ou botões. Se a ação falhar (por exemplo,
  * limite de post-its), a mensagem aparece no papel e ele continua aberto.
  */
-export function PostIts({ notas, onCriar, onEditar, onExcluir }: PostItsProps) {
+export function PostIts({ notas, onCriar, onEditar, onExcluir, entradaAdesivos }: PostItsProps) {
   const idBase = useId();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -189,18 +191,21 @@ export function PostIts({ notas, onCriar, onEditar, onExcluir }: PostItsProps) {
   }
 
   return (
-    <section className="postits" aria-labelledby={`${idBase}-titulo`}>
+    <section className="postits" data-soltos-regiao="postits" aria-labelledby={`${idBase}-titulo`}>
       <header className="postits__cabecalho">
         <h3 id={`${idBase}-titulo`} className="postits__titulo">
           Post-its
         </h3>
-        <button
-          type="button"
-          className="postits__novo"
-          onClick={(evento) => abrir({ id: null, texto: '', cor: CORES_POST_IT[0].hex, adesivos: [] }, evento.currentTarget)}
-        >
-          + post-it
-        </button>
+        <div className="postits__acoes">
+          {entradaAdesivos}
+          <button
+            type="button"
+            className="postits__novo"
+            onClick={(evento) => abrir({ id: null, texto: '', cor: CORES_POST_IT[0].hex, adesivos: [] }, evento.currentTarget)}
+          >
+            + post-it
+          </button>
+        </div>
       </header>
 
       {notas.length === 0 ? (

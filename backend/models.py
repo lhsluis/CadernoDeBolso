@@ -298,6 +298,37 @@ class Note(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class PageSticker(Base):
+    """Adesivo solto na página do caderno (emoji colado em qualquer lugar). Pertence a uma página:
+    tipo (dia, semana, mes, ano) e data-âncora normalizada (domain/adesivos_soltos.py).
+    x e y são frações (0 a 1) da região: "esquerda" (calendário) ou "direita" (dia e post-its)."""
+
+    __tablename__ = "page_stickers"
+    __table_args__ = (
+        CheckConstraint("page_type IN ('dia', 'semana', 'mes', 'ano')", name="page_type_valid"),
+        CheckConstraint("region IN ('cabecalho', 'cabecalho-direita', 'horas', 'postits', 'mes-grade', 'ano-mes-0', 'ano-mes-1', 'ano-mes-2', 'ano-mes-3', 'ano-mes-4', 'ano-mes-5', 'ano-mes-6', 'ano-mes-7', 'ano-mes-8', 'ano-mes-9', 'ano-mes-10', 'ano-mes-11', 'semana-dia-0', 'semana-dia-1', 'semana-dia-2', 'semana-dia-3', 'semana-dia-4', 'semana-dia-5', 'semana-dia-6')", name="region_valid"),
+        CheckConstraint("size IN ('pequeno', 'medio', 'grande')", name="size_valid"),
+        CheckConstraint("x >= 0 AND x <= 1 AND y >= 0 AND y <= 1", name="fraction_range"),
+        CheckConstraint("rotation >= -180 AND rotation <= 180", name="rotation_range"),
+        CheckConstraint("z_order >= 0", name="z_order_nonnegative"),
+        Index("ix_page_stickers_user_page", "user_id", "page_type", "anchor"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    page_type: Mapped[str] = mapped_column(String(6))
+    anchor: Mapped[Day] = mapped_column(Date)
+    region: Mapped[str] = mapped_column(String(20))
+    x: Mapped[float] = mapped_column(Float)
+    y: Mapped[float] = mapped_column(Float)
+    size: Mapped[str] = mapped_column(String(7), default="medio", server_default="medio")
+    rotation: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    z_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    emoji: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class UserColor(Base):
     """Cores personalizadas salvas pelo usuário (paleta do color picker), no máximo 24."""
 

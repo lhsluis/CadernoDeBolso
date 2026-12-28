@@ -33,6 +33,7 @@ CATEGORY_LIMIT_REACHED = "CATEGORY_LIMIT_REACHED"
 ACTIVITY_LIMIT_REACHED = "ACTIVITY_LIMIT_REACHED"
 COLOR_LIMIT_REACHED = "COLOR_LIMIT_REACHED"
 NOTE_LIMIT_REACHED = "NOTE_LIMIT_REACHED"
+PAGE_STICKER_LIMIT_REACHED = "PAGE_STICKER_LIMIT_REACHED"
 TOTP_INVALID = "TOTP_INVALID"
 TOTP_REUSED = "TOTP_REUSED"
 RECOVERY_CODE_INVALID = "RECOVERY_CODE_INVALID"
@@ -69,6 +70,7 @@ STATUS_BY_CODE = {
     ACTIVITY_LIMIT_REACHED: 409,
     COLOR_LIMIT_REACHED: 409,
     NOTE_LIMIT_REACHED: 409,
+    PAGE_STICKER_LIMIT_REACHED: 409,
     WEATHER_UNAVAILABLE: 503,
     TOTP_INVALID: 400,
     TOTP_REUSED: 400,
@@ -107,6 +109,7 @@ DEFAULT_MESSAGES = {
     ACTIVITY_LIMIT_REACHED: "Limite de 20000 atividades atingido.",
     COLOR_LIMIT_REACHED: "Limite de 24 cores salvas atingido. Remova uma para salvar outra.",
     NOTE_LIMIT_REACHED: "Limite de 12 post-its neste dia ou nesta semana. Apague um para criar outro.",
+    PAGE_STICKER_LIMIT_REACHED: "Esta página já tem 20 adesivos. Tire um para colar outro.",
     WEATHER_UNAVAILABLE: "Previsão do tempo indisponível no momento.",
     TOTP_INVALID: "Código inválido. Confira o app autenticador e tente de novo.",
     TOTP_REUSED: "Este código já foi usado. Aguarde o próximo código do app.",

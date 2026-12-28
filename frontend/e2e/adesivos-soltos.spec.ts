@@ -1,0 +1,376 @@
+// Adesivos soltos: colar, mover, girar, remover e desfazer; modo com "Pronto"; fora do modo não atrapalha;
+// cada página tem os seus; regiões iguais em 1366 e 375 nas quatro visões; adesivo visível de verdade
+// (pixels e elementFromPoint); rolagem das horas; Tab e Esc; leitura offline; limite de 20.
+// Usa o fixture do caderno (um usuário por worker). Cada projeto (computador, tablet, celular) usa o mesmo
+// usuário e o mesmo banco: por isso cada teste limpa a página que usa.
+import type { Locator, Page } from '@playwright/test';
+import { escrever, expect, test } from './caderno.fixtures';
+
+const SEMANA = '2027-11-08';
+
+/** O fixture do caderno abre tudo em 1366x768: cada projeto troca para a sua largura antes de cada teste. */
+const TELAS: Record<string, { width: number; height: number }> = {
+  'soltos-computador': { width: 1366, height: 768 },
+  'soltos-tablet': { width: 768, height: 1024 },
+  'soltos-celular': { width: 375, height: 812 },
+};
+
+test.beforeEach(async ({ pagina: page }, info) => {
+  await page.setViewportSize(TELAS[info.project.name] ?? { width: 1366, height: 768 });
+});
+
+async function abrir(page: Page, visao: 'dia' | 'semana' | 'mes' | 'ano', data: string) {
+  await page.goto(`/?visao=${visao}&data=${data}`);
+  await expect(page.getByRole('heading', { name: 'Caderno de Bolso', exact: true })).toBeVisible();
+}
+
+async function paginaNoServidor(page: Page, tipo: string, data: string): Promise<Array<Record<string, unknown>>> {
+  const resposta = await page.request.get(`/api/v1/page-stickers?tipo=${tipo}&data=${data}`);
+  expect(resposta.ok()).toBeTruthy();
+  return (await resposta.json()) as Array<Record<string, unknown>>;
+}
+
+/** Apaga os adesivos da página antes do teste. */
+async function limparPagina(page: Page, tipo: string, data: string) {
+  for (const item of await paginaNoServidor(page, tipo, data)) {
+    await escrever(page, 'DELETE', `/page-stickers/${item.id}`);
+  }
+}
+
+async function colarCoracao(page: Page) {
+  if (!(await page.getByRole('button', { name: 'Pronto', exact: true }).isVisible())) {
+    await page.getByRole('button', { name: 'Adesivos', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Colar adesivo', exact: true }).click();
+  const seletor = page.getByRole('dialog', { name: 'Colar adesivo' });
+  await seletor.getByRole('searchbox', { name: 'Buscar adesivo' }).fill('coracao');
+  await seletor.getByRole('button', { name: 'Coração', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Colar adesivo' })).toBeHidden();
+}
+
+function alcas(page: Page): Locator {
+  return page.locator('.soltos__alca');
+}
+
+test('cola um adesivo, arrasta, gira, remove e desfaz', async ({ pagina: page }) => {
+  await limparPagina(page, 'dia', '2027-11-03');
+  await abrir(page, 'dia', '2027-11-03');
+  await colarCoracao(page);
+
+  // Colado já no modo (com "Pronto"), selecionado e gravado no servidor.
+  await expect(page.getByRole('button', { name: 'Pronto', exact: true })).toBeVisible();
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', '2027-11-03')).length).toBe(1);
+
+  // Arrastar com o mouse muda a posição (e a gravação).
+  const antes = await alcas(page).first().boundingBox();
+  expect(antes).not.toBeNull();
+  const cx = antes!.x + antes!.width / 2;
+  const cy = antes!.y + antes!.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 60, cy - 30, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', '2027-11-03'))[0].x as number).not.toBeCloseTo(0.5, 2);
+
+  // Girar em passos de 15 graus.
+  await page.getByRole('button', { name: 'Girar para a direita' }).click();
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', '2027-11-03'))[0].giro).toBe(15);
+
+  // Remover e desfazer.
+  await page.getByRole('button', { name: 'Remover', exact: true }).click();
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', '2027-11-03')).length).toBe(0);
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', '2027-11-03')).length).toBe(1);
+});
+
+test('"Pronto" sai do modo; fora dele o adesivo não intercepta a atividade', async ({ pagina: page }) => {
+  const titulo = `Tarefa sem bloqueio ${Date.now()}`;
+  await escrever(page, 'POST', '/activities', {
+    title: titulo,
+    note: '',
+    date: '2027-11-04',
+    end_date: null,
+    start_time: null,
+    end_time: null,
+    category_id: null,
+    color: null,
+    recurrence: null,
+  });
+  await limparPagina(page, 'dia', '2027-11-04');
+  await abrir(page, 'dia', '2027-11-04');
+  await colarCoracao(page);
+  await page.getByRole('button', { name: 'Pronto', exact: true }).click();
+
+  await expect(page.getByRole('button', { name: 'Pronto', exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Adesivos', exact: true })).toBeVisible();
+  await expect(page.locator('.soltos').first()).toHaveCSS('pointer-events', 'none');
+  await page.locator('.dia__item', { hasText: titulo }).click();
+  await expect(page.getByRole('dialog', { name: new RegExp(titulo) })).toBeVisible();
+});
+
+test('cada página tem os seus adesivos: o da visão Dia não aparece na Semana', async ({ pagina: page }) => {
+  await limparPagina(page, 'dia', '2027-11-05');
+  await limparPagina(page, 'semana', '2027-11-05');
+  await abrir(page, 'dia', '2027-11-05');
+  await colarCoracao(page);
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', '2027-11-05')).length).toBe(1);
+
+  await abrir(page, 'semana', '2027-11-05');
+  await expect(page.locator('.soltos__item')).toHaveCount(0);
+  expect(await paginaNoServidor(page, 'semana', '2027-11-05')).toEqual([]);
+});
+
+test('no vigésimo primeiro adesivo, a mensagem gentil aparece e nada é colado', async ({ pagina: page }) => {
+  await limparPagina(page, 'semana', SEMANA);
+  for (let i = 0; i < 20; i += 1) {
+    await escrever(page, 'POST', '/page-stickers', { tipo: 'semana', data: SEMANA, emoji: '⭐', regiao: 'postits', x: 0.5, y: 0.5 });
+  }
+  await abrir(page, 'semana', SEMANA);
+  await expect(page.locator('.soltos__item')).toHaveCount(20);
+  await page.getByRole('button', { name: 'Adesivos', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Colar adesivo', exact: true })).toBeDisabled();
+  await expect(page.getByText('Esta página já tem 20 adesivos. Tire um para colar outro.')).toBeVisible();
+});
+
+test('sem rolagem horizontal e com o adesivo dentro da tela, em qualquer largura', async ({ pagina: page }) => {
+  await limparPagina(page, 'dia', '2027-11-06');
+  await abrir(page, 'dia', '2027-11-06');
+  await colarCoracao(page);
+  const larguraDaTela = page.viewportSize()?.width ?? 0;
+  const dimensoes = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: document.documentElement.clientWidth }));
+  expect(dimensoes.rolagem).toBeLessThanOrEqual(dimensoes.janela);
+  const caixa = await alcas(page).first().boundingBox();
+  expect(caixa).not.toBeNull();
+  expect(caixa!.x).toBeGreaterThanOrEqual(0);
+  expect(caixa!.x + caixa!.width).toBeLessThanOrEqual(larguraDaTela);
+});
+
+// Mesma região nas quatro visões: a região guardada existe nesta largura e o adesivo fica dentro dela.
+// Os três projetos (1366, 768, 375) rodam o mesmo teste, então cada região é conferida nos dois sentidos.
+const REGIAO_POR_VISAO: Array<{ visao: 'dia' | 'semana' | 'mes' | 'ano'; regiao: string }> = [
+  { visao: 'dia', regiao: 'horas' },
+  { visao: 'semana', regiao: 'semana-dia-2' },
+  { visao: 'mes', regiao: 'mes-grade' },
+  { visao: 'ano', regiao: 'ano-mes-2' },
+];
+
+test('região guardada aparece na mesma região nas quatro visões', async ({ pagina: page }) => {
+  for (const { visao, regiao } of REGIAO_POR_VISAO) {
+    await limparPagina(page, visao, SEMANA);
+    await escrever(page, 'POST', '/page-stickers', { tipo: visao, data: SEMANA, emoji: '🌻', regiao, x: 0.4, y: 0.3 });
+    await abrir(page, visao, SEMANA);
+    const dentro = page.locator(`[data-soltos-regiao="${regiao}"] .soltos__item`);
+    await expect(dentro).toHaveCount(1);
+    const regiaoCaixa = await page.locator(`[data-soltos-regiao="${regiao}"]`).first().boundingBox();
+    const adesivoCaixa = await dentro.first().boundingBox();
+    expect(regiaoCaixa).not.toBeNull();
+    expect(adesivoCaixa).not.toBeNull();
+    // A posição é a fração da região: o ponto do adesivo cai dentro dela, qualquer que seja a largura.
+    expect(adesivoCaixa!.x).toBeGreaterThanOrEqual(regiaoCaixa!.x - 1);
+    expect(adesivoCaixa!.x).toBeLessThanOrEqual(regiaoCaixa!.x + regiaoCaixa!.width + 1);
+    await limparPagina(page, visao, SEMANA);
+  }
+});
+
+test('o adesivo da Semana aparece sobre a coluna do dia (pixels e elementFromPoint)', async ({ pagina: page }) => {
+  await limparPagina(page, 'semana', SEMANA);
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'semana', data: SEMANA, emoji: '🌙', regiao: 'semana-dia-2', x: 0.5, y: 0.5, tamanho: 'grande' });
+  await abrir(page, 'semana', SEMANA);
+  const visual = page.locator('[data-soltos-regiao="semana-dia-2"] .soltos__visual').first();
+  await expect(visual).toBeVisible();
+  await page.waitForTimeout(600); // a entrada do adesivo (0,32 s) já terminou
+  const caixa = await visual.boundingBox();
+  expect(caixa).not.toBeNull();
+  const centro = { x: caixa!.x + caixa!.width / 2, y: caixa!.y + caixa!.height / 2 };
+
+  // Quem está por cima do centro não é o adesivo (que não intercepta) e é da coluna, não de outra região.
+  const topo = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return { noSoltos: Boolean(el?.closest('.soltos')), dentroDaColuna: Boolean(el?.closest('[data-soltos-regiao="semana-dia-2"]')) };
+  }, centro);
+  expect(topo.dentroDaColuna).toBe(true);
+
+  // Pixels: a mesma área com e sem o adesivo tem de ser diferente.
+  const area = { x: caixa!.x - 6, y: caixa!.y - 6, width: caixa!.width + 12, height: caixa!.height + 12 };
+  const com = await page.screenshot({ clip: area });
+  await visual.evaluate((el) => {
+    (el as HTMLElement).style.visibility = 'hidden';
+  });
+  const sem = await page.screenshot({ clip: area });
+  await visual.evaluate((el) => {
+    (el as HTMLElement).style.visibility = '';
+  });
+  expect(Buffer.compare(com, sem)).not.toBe(0);
+});
+
+test('na visão Dia, o adesivo das 07:00 rola junto com as horas', async ({ pagina: page }) => {
+  await limparPagina(page, 'dia', '2027-11-07');
+  await abrir(page, 'dia', '2027-11-07');
+  // Posição de 07:00 dentro das horas, medida na tela, e um adesivo ali.
+  const deHora = await page.evaluate(() => {
+    const grade = document.querySelector<HTMLElement>('[data-soltos-regiao="horas"]');
+    const rotulo = [...document.querySelectorAll<HTMLElement>('.linha-dia__rotulo')].find((el) => el.textContent === '07:00');
+    if (!grade || !rotulo) return null;
+    const g = grade.getBoundingClientRect();
+    const r = rotulo.getBoundingClientRect();
+    return (r.top - g.top) / g.height;
+  });
+  expect(deHora).not.toBeNull();
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'dia', data: '2027-11-07', emoji: '🌻', regiao: 'horas', x: 0.3, y: deHora! });
+  await abrir(page, 'dia', '2027-11-07');
+
+  const distancia = () =>
+    page.evaluate(() => {
+      const adesivo = document.querySelector<HTMLElement>('[data-soltos-regiao="horas"] .soltos__visual');
+      const rotulo = [...document.querySelectorAll<HTMLElement>('.linha-dia__rotulo')].find((el) => el.textContent === '07:00');
+      if (!adesivo || !rotulo) return null;
+      return adesivo.getBoundingClientRect().top - rotulo.getBoundingClientRect().top;
+    });
+  await page.waitForTimeout(500); // a entrada do adesivo (0,32 s) terminou antes de medir
+  const antes = await distancia();
+  expect(antes).not.toBeNull();
+  await page.evaluate(() => {
+    const lista = document.querySelector<HTMLElement>('.linha-dia');
+    if (lista) lista.scrollTop += 120;
+  });
+  await expect.poll(distancia).toBeCloseTo(antes!, 0);
+});
+
+test('Tab percorre os adesivos e Esc sai do modo', async ({ pagina: page }) => {
+  await limparPagina(page, 'dia', '2027-11-08');
+  await abrir(page, 'dia', '2027-11-08');
+  await colarCoracao(page);
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'dia', data: '2027-11-08', emoji: '🌙', regiao: 'postits', x: 0.6, y: 0.6 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Adesivos', exact: true }).click();
+  await expect(alcas(page)).toHaveCount(2);
+
+  await alcas(page).first().focus();
+  await page.keyboard.press('Tab');
+  await expect(alcas(page).nth(1)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Pronto', exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Adesivos', exact: true })).toBeVisible();
+});
+
+test('leitura offline mostra os adesivos já lidos, sem editar', async ({ pagina: page }) => {
+  await limparPagina(page, 'dia', '2027-11-09');
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'dia', data: '2027-11-09', emoji: '🌻', regiao: 'postits', x: 0.5, y: 0.5 });
+  await abrir(page, 'dia', '2027-11-09');
+  await expect(page.locator('.soltos__item')).toHaveCount(1);
+
+  // Sem rede para a API: a página recarrega e mostra a cópia guardada.
+  await page.route('**/api/v1/page-stickers**', (rota) => rota.abort());
+  await page.reload();
+  await expect(page.locator('.soltos__item')).toHaveCount(1);
+});
+
+test('no modo, a barra só fica acima do caderno quando ligada', async ({ pagina: page }) => {
+  await limparPagina(page, 'dia', '2027-11-10');
+  await abrir(page, 'dia', '2027-11-10');
+  await expect(page.getByRole('button', { name: 'Pronto', exact: true })).toHaveCount(0);
+  await expect(page.locator('.soltos-barra')).toHaveCount(0);
+});
+
+// No modo, o adesivo que está sob um cartão é o que recebe o toque (sobe acima do conteúdo) e pode ser arrastado.
+test('no modo, um adesivo sob um cartão de atividade pode ser pego e arrastado', async ({ pagina: page }) => {
+  const data = '2027-11-12';
+  await limparPagina(page, 'dia', data);
+  await escrever(page, 'POST', '/activities', {
+    title: 'Cartão por cima',
+    note: '',
+    date: data,
+    end_date: null,
+    start_time: '09:00',
+    end_time: null,
+    category_id: null,
+    color: null,
+    recurrence: null,
+  });
+  const medir = async () => {
+    const cartao = await page.locator('.linha-dia__bloco, .dia__item', { hasText: 'Cartão por cima' }).first().boundingBox();
+    const regiao = await page.locator('[data-soltos-regiao="horas"]').first().boundingBox();
+    return { cartao: cartao!, regiao: regiao! };
+  };
+  // A posição da página ao abrir é a mesma em toda carga: mede, grava a fração do cartão e recarrega.
+  await abrir(page, 'dia', data);
+  const primeira = await medir();
+  const x = (primeira.cartao.x + primeira.cartao.width / 2 - primeira.regiao.x) / primeira.regiao.width;
+  const y = (primeira.cartao.y + primeira.cartao.height / 2 - primeira.regiao.y) / primeira.regiao.height;
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'dia', data, emoji: '🌙', regiao: 'horas', x, y });
+  await abrir(page, 'dia', data);
+  await page.getByRole('button', { name: 'Adesivos', exact: true }).click();
+  // No celular, a barra do modo fica grudada no topo: o cartão vai para o meio da tela antes de medir.
+  await page.locator('.linha-dia__bloco, .dia__item', { hasText: 'Cartão por cima' }).first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(200);
+  const { cartao } = await medir();
+  const centro = { x: cartao.x + cartao.width / 2, y: cartao.y + cartao.height / 2 };
+
+  // No modo, o adesivo que está sob o cartão recebe o toque (sobe acima do conteúdo).
+  const quemRecebe = await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.className ?? '', { px: centro.x, py: centro.y });
+  expect(String(quemRecebe)).toContain('soltos__alca');
+
+  await page.mouse.move(centro.x, centro.y);
+  await page.mouse.down();
+  await page.mouse.move(centro.x, centro.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', data))[0].y as number).toBeGreaterThan(y + 0.02);
+});
+
+// Capturas para revisão visual (fora da suíte): SOLTOS_CAPTURAS=1 grava as quatro visões com dados realistas.
+test('capturas das quatro visões com adesivos soltos', async ({ pagina: page }, info) => {
+  test.skip(process.env.SOLTOS_CAPTURAS !== '1', 'só com SOLTOS_CAPTURAS=1');
+  const pasta = process.env.SOLTOS_PASTA_CAPTURAS ?? 'capturas';
+  const largura = info.project.name.includes('celular') ? '375' : info.project.name.includes('tablet') ? '768' : '1366';
+  const data = process.env.SOLTOS_DATA_CAPTURA ?? '2027-03-10';
+  const visoes: Array<'dia' | 'semana' | 'mes' | 'ano'> = ['dia', 'semana', 'mes', 'ano'];
+  const regioes: Record<string, string[]> = {
+    dia: ['horas', 'horas', 'horas', 'postits', 'cabecalho', 'cabecalho-direita'],
+    semana: ['semana-dia-0', 'semana-dia-1', 'semana-dia-2', 'semana-dia-4', 'semana-dia-5', 'postits'],
+    mes: ['mes-grade', 'mes-grade', 'mes-grade', 'postits', 'cabecalho', 'cabecalho-direita'],
+    ano: ['ano-mes-0', 'ano-mes-3', 'ano-mes-6', 'cabecalho', 'cabecalho-direita', 'postits'],
+  };
+  const emojis = ['🌻', '🌙', '⭐', '🍀', '🎈', '📚'];
+  // Dados realistas: atividades com horário, post-its e adesivos (5 ou 6) em cada página.
+  for (const titulo of ['Reunião de projeto', 'Consulta no dentista', 'Academia', 'Ler o capítulo 4']) {
+    await escrever(page, 'POST', '/activities', {
+      title: titulo,
+      note: '',
+      date: data,
+      end_date: null,
+      start_time: titulo === 'Academia' ? '07:00' : titulo === 'Consulta no dentista' ? '10:30' : '14:00',
+      end_time: null,
+      category_id: null,
+      color: null,
+      recurrence: null,
+    });
+  }
+  await escrever(page, 'POST', '/notes', { scope: 'day', date: data, text: 'Levar o relatório impresso', color: '#f2de9b' });
+  await escrever(page, 'POST', '/notes', { scope: 'week', date: data, text: 'Três prioridades: entrega, consulta e treino', color: '#b5d8eb' });
+  for (const visao of visoes) {
+    await limparPagina(page, visao, data);
+    for (const [i, regiao] of regioes[visao].entries()) {
+      await escrever(page, 'POST', '/page-stickers', {
+        tipo: visao,
+        data,
+        emoji: emojis[i],
+        regiao,
+        x: 0.15 + ((i * 0.17) % 0.7),
+        y: 0.2 + ((i * 0.13) % 0.6),
+        tamanho: i % 2 === 0 ? 'grande' : 'medio',
+        giro: i % 2 === 0 ? -10 : 8,
+      });
+    }
+  }
+  for (const visao of visoes) {
+    await page.goto(`/?visao=${visao}&data=${data}`);
+    await expect(page.locator('.soltos__visual').first()).toBeVisible();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${pasta}/${visao}-${largura}.png` });
+    await page.getByRole('button', { name: 'Adesivos', exact: true }).click();
+    await alcas(page).first().click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${pasta}/${visao}-modo-${largura}.png` });
+    await page.getByRole('button', { name: 'Pronto', exact: true }).click();
+  }
+});

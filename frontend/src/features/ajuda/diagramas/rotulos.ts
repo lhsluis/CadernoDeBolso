@@ -15,6 +15,8 @@ export const ROTULOS = {
   postIt: '+ post-it',
   postIts: 'Post-its',
   maisAdesivo: '+ adesivo',
+  colarAdesivo: 'Colar',
+  modoAdesivos: 'Adesivos',
   outraDica: 'Outra dica',
   previsaoDoTempo: 'Previsão do tempo',
   soEsta: 'Só esta',

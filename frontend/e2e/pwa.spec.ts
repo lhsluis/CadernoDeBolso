@@ -10,7 +10,7 @@ import { conferir, vigiar } from './vigia';
 
 const CHAVE_LEITURA = 'caderno-de-bolso:leitura-offline:v1';
 /** Caminhos que a leitura offline pode guardar. Qualquer outro no armazenamento é falha. */
-const CAMINHOS_GUARDAVEIS = /^(\/auth\/me|\/activities\?|\/notes\?|\/categories|\/colors|\/weather\/forecast)/;
+const CAMINHOS_GUARDAVEIS = /^(\/auth\/me|\/activities\?|\/notes\?|\/page-stickers\?|\/categories|\/colors|\/weather\/forecast)/;
 const PASTA_CAPTURAS = process.env.CAPTURAS_PWA;
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -398,6 +398,6 @@ test('proxy do Synology com o container parado (502/503/504 em HTML): usa a cóp
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(aviso).toHaveCount(0, { timeout: 10_000 });
   // Respostas de erro esperadas aqui: o proxy com 503 em cada leitura, e o 401 de /auth/me do início (sem sessão no reload).
-  conferir(vig, ['401 /api/v1/auth/me', '503 /api/v1/auth/me', '503 /api/v1/activities', '503 /api/v1/notes', '503 /api/v1/categories', '503 /api/v1/colors', '503 /api/v1/weather/forecast']);
+  conferir(vig, ['401 /api/v1/auth/me', '503 /api/v1/auth/me', '503 /api/v1/activities', '503 /api/v1/notes', '503 /api/v1/page-stickers', '503 /api/v1/categories', '503 /api/v1/colors', '503 /api/v1/weather/forecast']);
   await ctx.close();
 });

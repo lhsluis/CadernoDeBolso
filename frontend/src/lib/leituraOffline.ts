@@ -38,7 +38,7 @@ let ouvintesUso = new Set<() => void>();
 export function caminhoGuardavel(caminho: string): boolean {
   if (caminho === '/auth/me') return true;
   if (caminho === '/categories' || caminho === '/colors' || caminho === '/weather/forecast') return true;
-  return caminho.startsWith('/activities?') || caminho.startsWith('/notes?');
+  return caminho.startsWith('/activities?') || caminho.startsWith('/notes?') || caminho.startsWith('/page-stickers?');
 }
 
 /** Geração atual da sessão. Guarde o valor antes de uma leitura e passe-o à gravação. */

@@ -194,6 +194,51 @@ export interface AdesivoPostIt {
   y: number;
 }
 
+/** Página do caderno que guarda adesivos soltos: a visão atual (dia, semana, mês ou ano). */
+export type PaginaTipo = 'dia' | 'semana' | 'mes' | 'ano';
+/** Região da página: a da esquerda (calendário) ou a da direita (dia e post-its). */
+/** Bloco pequeno da página onde o adesivo fica (existe no computador e no celular). */
+export type RegiaoAdesivo =
+  | 'cabecalho'
+  | 'cabecalho-direita'
+  | 'horas'
+  | 'postits'
+  | 'mes-grade'
+  | 'ano-mes-0'
+  | 'ano-mes-1'
+  | 'ano-mes-2'
+  | 'ano-mes-3'
+  | 'ano-mes-4'
+  | 'ano-mes-5'
+  | 'ano-mes-6'
+  | 'ano-mes-7'
+  | 'ano-mes-8'
+  | 'ano-mes-9'
+  | 'ano-mes-10'
+  | 'ano-mes-11'
+  | 'semana-dia-0'
+  | 'semana-dia-1'
+  | 'semana-dia-2'
+  | 'semana-dia-3'
+  | 'semana-dia-4'
+  | 'semana-dia-5'
+  | 'semana-dia-6';
+export type TamanhoAdesivo = 'pequeno' | 'medio' | 'grande';
+
+/** Adesivo solto. x e y são frações (0 a 1) da região; giro em graus (-180 a 180). */
+export interface AdesivoSolto {
+  id: number;
+  tipo: PaginaTipo;
+  data: string;
+  regiao: RegiaoAdesivo;
+  x: number;
+  y: number;
+  tamanho: TamanhoAdesivo;
+  giro: number;
+  ordem: number;
+  emoji: string;
+}
+
 /** Nota do dia ou da semana. Nota de semana tem date na segunda-feira da semana. */
 export interface Nota {
   id: number;

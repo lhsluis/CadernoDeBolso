@@ -51,6 +51,7 @@ export function SemanaColunas<T extends ItemCaderno>({
             <button
               type="button"
               className={classes.join(' ')}
+              data-soltos-regiao={`semana-dia-${dia.diaSemana}`}
               aria-pressed={dia.chave === chaveSelecionada}
               aria-label={rotulo}
               onClick={() => onEscolherDia(dia)}

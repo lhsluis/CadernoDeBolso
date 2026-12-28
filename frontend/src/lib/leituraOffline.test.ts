@@ -40,6 +40,7 @@ describe('caminhoGuardavel', () => {
     expect(caminhoGuardavel('/auth/me')).toBe(true);
     expect(caminhoGuardavel('/activities?from=2026-01-01&to=2026-12-31')).toBe(true);
     expect(caminhoGuardavel('/notes?from=2026-01-01&to=2026-01-07')).toBe(true);
+    expect(caminhoGuardavel('/page-stickers?tipo=semana&data=2026-03-05')).toBe(true);
     expect(caminhoGuardavel('/categories')).toBe(true);
     expect(caminhoGuardavel('/colors')).toBe(true);
     expect(caminhoGuardavel('/weather/forecast')).toBe(true);

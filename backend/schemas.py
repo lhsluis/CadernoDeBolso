@@ -375,6 +375,43 @@ class NoteUpdate(StrictModel):
         return reject_null(value)
 
 
+PageTipo = Literal["dia", "semana", "mes", "ano"]
+PageRegiao = Literal["cabecalho", "cabecalho-direita", "horas", "postits", "mes-grade", "ano-mes-0", "ano-mes-1", "ano-mes-2", "ano-mes-3", "ano-mes-4", "ano-mes-5", "ano-mes-6", "ano-mes-7", "ano-mes-8", "ano-mes-9", "ano-mes-10", "ano-mes-11", "semana-dia-0", "semana-dia-1", "semana-dia-2", "semana-dia-3", "semana-dia-4", "semana-dia-5", "semana-dia-6"]
+PageTamanho = Literal["pequeno", "medio", "grande"]
+PageFracao = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+PageGiro = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
+
+
+class PageStickerCreate(StrictModel):
+    """Adesivo solto novo. data é qualquer dia da página (o servidor acha a âncora)."""
+
+    tipo: PageTipo
+    data: DateStr
+    emoji: StickerStr
+    regiao: PageRegiao
+    x: PageFracao
+    y: PageFracao
+    tamanho: PageTamanho = "medio"
+    giro: PageGiro = 0
+
+
+class PageStickerUpdate(StrictModel):
+    """Campos que mudam: mover (x, y), tamanho, giro, ordem (trazer para frente) e emoji."""
+
+    regiao: PageRegiao | None = None
+    x: PageFracao | None = None
+    y: PageFracao | None = None
+    tamanho: PageTamanho | None = None
+    giro: PageGiro | None = None
+    ordem: int | None = Field(default=None, ge=0, le=1_000_000)
+    emoji: StickerStr | None = None
+
+    @field_validator("regiao", "x", "y", "tamanho", "giro", "ordem", "emoji", mode="before")
+    @classmethod
+    def not_null(cls, value: object) -> object:
+        return reject_null(value)
+
+
 class CityPick(StrictModel):
     """Só o id vindo da busca. Coordenadas nunca vêm do cliente."""
 

@@ -103,6 +103,22 @@ export default defineConfig({
       use: { viewport: { width: 1366, height: 768 } },
     },
     {
+      // Adesivos soltos: 1366x768, 768x1024 (tablet) e 375x812 (celular); um IP de cliente por largura.
+      name: 'soltos-computador',
+      testMatch: /adesivos-soltos\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.70' } },
+    },
+    {
+      name: 'soltos-tablet',
+      testMatch: /adesivos-soltos\.spec\.ts/,
+      use: { viewport: { width: 768, height: 1024 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.71' } },
+    },
+    {
+      name: 'soltos-celular',
+      testMatch: /adesivos-soltos\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.72' } },
+    },
+    {
       name: 'celular',
       testMatch: /celular\.spec\.ts/,
       testIgnore: /capturas\.spec\.ts/,

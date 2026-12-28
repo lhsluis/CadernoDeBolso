@@ -72,7 +72,7 @@ export function GradeMes<T extends ItemCaderno>({
           <span key={indice}>{letra}</span>
         ))}
       </div>
-      <div className="grade__dias" ref={area} style={{ '--linhas': linhas } as CSSProperties}>
+      <div className="grade__dias" data-soltos-regiao="mes-grade" ref={area} style={{ '--linhas': linhas } as CSSProperties}>
         {celulas.map((celula) => {
           const tarefas = tarefasPorDia[celula.chave] ?? [];
           // Se não cabem todas, uma vaga fica para o "+N". Com espaço para uma linha só, o título e o "+N" dividem a linha.

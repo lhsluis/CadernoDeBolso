@@ -2,6 +2,7 @@
 // que existem. Seção "celular" não entra aqui: tem composição própria (SecaoCelular).
 import type { ComponentType } from 'react';
 import { DiagramaAdesivos } from './DiagramaAdesivos';
+import { DiagramaEnfeitar } from './DiagramaEnfeitar';
 import { DiagramaEtapas } from './DiagramaEtapas';
 import { DiagramaMover } from './DiagramaMover';
 import { DiagramaPostIts } from './DiagramaPostIts';
@@ -30,4 +31,5 @@ export const FIGURAS_DO_GUIA: Readonly<Record<string, readonly ComponentType[]>>
   previsao: [ExemploPostItTempo],
   'duas-etapas': [DiagramaEtapas],
   adesivos: [DiagramaAdesivos],
+  'enfeitar-pagina': [DiagramaEnfeitar],
 };

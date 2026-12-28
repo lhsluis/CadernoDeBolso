@@ -1,0 +1,246 @@
+/* Adesivos soltos.
+   Cada região (cabeçalho, horas, post-its, coluna do dia...) é isolada: vira um contexto de empilhamento
+   próprio. Ordem dentro dela: fundo do bloco, adesivo (z -1), texto e cartões (z automático). Por isso o
+   adesivo aparece sobre o papel e o fundo das colunas, e fica abaixo de textos e controles.
+   Fora do modo nada intercepta toques; no modo, só uma área transparente de 44 px sobre o adesivo. */
+
+.caderno-real [data-soltos-regiao] {
+  position: relative;
+  isolation: isolate;
+}
+
+.soltos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.soltos__item {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.soltos__visual {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.soltos__emoji {
+  pointer-events: none;
+}
+
+/* Adesivo selecionado no modo: moldura tracejada no próprio adesivo (continua atrás do texto). */
+.soltos__visual--selecionado {
+  outline: 2px dashed var(--tinta);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm);
+}
+
+/* No modo, os adesivos sobem acima do conteúdo (cartões, post-its, setas) com leve transparência,
+   para poderem ser pegos. Fora do modo, continuam atrás do texto. */
+.soltos--modo .soltos__visual {
+  z-index: 5;
+  opacity: 0.92;
+}
+
+/* Área de arraste no modo: 44 px, transparente, por cima do texto. O texto continua visível. */
+.soltos__alca {
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  z-index: 5;
+  pointer-events: none;
+  cursor: default;
+}
+
+.soltos--modo .soltos__alca {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.soltos--modo .soltos__alca:active {
+  cursor: grabbing;
+}
+
+.soltos__alca--selecionado {
+  outline: 2px dashed var(--tinta);
+  outline-offset: 2px;
+}
+
+.soltos__alca:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* ----- Entrada discreta (cabeçalho dos post-its) ----- */
+
+.soltos-entrada {
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 1px dashed var(--tinta-suave);
+  border-radius: var(--raio-pill);
+  background-color: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.soltos-entrada:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.soltos-entrada:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* ----- Barra do modo (só aparece com o modo ligado) ----- */
+
+.soltos-barra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-3);
+  font-size: 0.95rem;
+}
+
+.soltos-barra__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.soltos-barra__grupo {
+  display: inline-flex;
+  gap: var(--espaco-1);
+}
+
+.soltos-barra__icone {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.soltos-barra__ferramentas {
+  justify-content: flex-start;
+}
+
+/* Telas largas (1024 px ou mais): a barra do modo cabe numa linha só. */
+@media (min-width: 1024px) {
+  .soltos-barra {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .soltos-barra__linha {
+    display: contents;
+  }
+}
+
+/* Celular e tablet: no modo, a barra fica grudada no topo da rolagem (as ferramentas não somem). */
+@media (max-width: 1023px) {
+  .soltos-barra {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: var(--espaco-2);
+    border-radius: var(--raio-lg);
+    background-color: var(--papel-claro);
+    box-shadow: 0 4px 14px rgb(60 40 20 / 0.18);
+  }
+}
+
+.soltos-barra__botao {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--espaco-3);
+  border: 1px dashed var(--tinta-suave);
+  border-radius: var(--raio-pill);
+  background-color: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+}
+
+.soltos-barra__botao--curto {
+  padding: 0 var(--espaco-2);
+}
+
+.soltos-barra__botao--pronto {
+  border-style: solid;
+  background-color: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.soltos-barra__botao[aria-pressed='true'] {
+  border-style: solid;
+  background-color: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.soltos-barra__botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.soltos-barra__botao:focus-visible,
+.soltos-barra__fechar:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.soltos-barra__contagem {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.soltos-barra__aviso {
+  margin: 0;
+  color: var(--tinta);
+}
+
+.soltos-barra__fechar {
+  min-height: 44px;
+  padding: 0 var(--espaco-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Botões só com ícone: 44 px, mesmo visual dos de texto. */
+.soltos-barra__botao--icone {
+  padding: 0;
+  width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Cabeçalho dos post-its: "Adesivos" e "+ post-it" juntos, à direita. */
+.postits__acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin-left: auto;
+}

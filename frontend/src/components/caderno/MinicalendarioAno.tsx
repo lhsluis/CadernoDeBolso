@@ -66,7 +66,7 @@ export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, 
 
         if (onEscolherDia) {
           return (
-            <li key={nome} className="mini mini--com-dias" aria-pressed={mes === mesSelecionado}>
+            <li key={nome} className="mini mini--com-dias" data-soltos-regiao={`ano-mes-${mes}`} aria-pressed={mes === mesSelecionado}>
               <button type="button" className="mini__titulo" aria-label={rotulo} onClick={() => onEscolherMes(mes)}>
                 <span className="mini__nome" aria-hidden="true">
                   {ABREVIACOES_MESES[mes]}
@@ -78,7 +78,7 @@ export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, 
         }
 
         return (
-          <li key={nome}>
+          <li key={nome} data-soltos-regiao={`ano-mes-${mes}`}>
             <button type="button" className="mini" aria-pressed={mes === mesSelecionado} aria-label={rotulo} onClick={() => onEscolherMes(mes)}>
               <span className="mini__nome" aria-hidden="true">
                 {ABREVIACOES_MESES[mes]}

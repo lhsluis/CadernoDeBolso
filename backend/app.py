@@ -23,6 +23,7 @@ from routes.colors import bp as colors_bp
 from routes.health import bp as health_bp
 from routes.invites import bp as invites_bp
 from routes.notes import bp as notes_bp
+from routes.page_stickers import bp as page_stickers_bp
 from routes.weather import bp as weather_bp
 from services.auth_service import enforce_password_change, load_user
 
@@ -157,6 +158,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(activities_bp)
     app.register_blueprint(colors_bp)
     app.register_blueprint(notes_bp)
+    app.register_blueprint(page_stickers_bp)
     app.register_blueprint(weather_bp)
     register_cli(app)
 

@@ -29,6 +29,7 @@ Resumo em inglês no fim deste arquivo.
 - **Atividades** com cor, horário, observação e repetição (diária, semanal ou mensal). Você pode alterar ou cancelar só uma ocorrência.
 - **Categorias e cores** próprias de cada pessoa.
 - **Post-its e adesivos** nos dias, para anotar o que não cabe numa atividade.
+- **Adesivos soltos** colados em qualquer lugar da página (dia, semana, mês ou ano), com modo de edição próprio: arrastar, girar, tamanho e desfazer.
 - **Previsão do tempo** pela cidade escolhida (opcional, veja [Privacidade](#privacidade)).
 - **Contas por convite**: um administrador gera o convite; ninguém se cadastra sozinho.
 - **Administradores** para gerenciar convites e promover outras contas.

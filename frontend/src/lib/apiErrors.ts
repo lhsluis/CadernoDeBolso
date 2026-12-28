@@ -62,6 +62,7 @@ export function erroDoCampo(erro: unknown, campo: string): string | undefined {
 // Códigos cuja mensagem vem da própria API, em português, e explica o limite ao usuário (ex.: 12 post-its por dia).
 const CODIGOS_COM_MENSAGEM_DA_API: ReadonlySet<string> = new Set([
   'NOTE_LIMIT_REACHED',
+  'PAGE_STICKER_LIMIT_REACHED',
   'ACTIVITY_LIMIT_REACHED',
   'CATEGORY_LIMIT_REACHED',
   'CATEGORY_EXISTS',

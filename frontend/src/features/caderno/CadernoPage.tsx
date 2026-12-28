@@ -5,6 +5,8 @@ import { AbasMeses } from '../../components/caderno/AbasMeses';
 import { Caderno } from '../../components/caderno/Caderno';
 import { IlustracaoEstacao } from '../../components/caderno/IlustracaoEstacao';
 import { PostItTempo } from '../../components/caderno/PostItTempo';
+import { CamadasSoltos } from '../../components/caderno/soltos/CamadasSoltos';
+import { BarraAdesivosSoltos, EntradaAdesivos, EscolhaAdesivo } from '../../components/caderno/soltos/BarraAdesivosSoltos';
 import { useSairDaConta } from '../../components/conta/useSairDaConta';
 import { AvisoOffline } from '../../components/conexao/AvisoOffline';
 import type { AtividadeCorpo, Nota } from '../../api/types';
@@ -15,6 +17,7 @@ import { useRecuperacaoDeRede } from './dados/useRecuperacaoDeRede';
 import { useCategorias } from './dados/useCategorias';
 import { useCores } from './dados/useCores';
 import { useNotas } from './dados/useNotas';
+import { useAdesivosSoltos } from './dados/useAdesivosSoltos';
 import { usePrevisao } from './dados/usePrevisao';
 import { diferencaEmDias, somarDias } from './dados/rascunhoAtividade';
 import { estadoDaUrl, paramsDoEstado, type EstadoCaderno, type Visao } from './estadoUrl';
@@ -108,6 +111,8 @@ export function CadernoPage() {
   // Item escolhido na busca: ao chegar no dia, o caderno o centraliza.
   const [alvo, setAlvo] = useState<AlvoBusca | null>(null);
   const sairDaConta = useSairDaConta();
+  // Adesivos soltos: a página é a própria visão (dia, semana, mês ou ano) e a data dela.
+  const soltos = useAdesivosSoltos(visao, data);
 
   useEffect(() => {
     const intervalo = window.setInterval(() => setAgora(new Date()), 60_000);
@@ -373,7 +378,7 @@ export function CadernoPage() {
 
   const setas = UNIDADE_DAS_SETAS[visao];
   const cabecalhoEsquerda = (
-    <header className="pagina__cabecalho">
+    <header className="pagina__cabecalho" data-soltos-regiao="cabecalho">
       <IlustracaoEstacao estacao={estacaoDoMes(civil.mes)} dobra={visao === 'semana'} />
       <div className="pagina__linha-mes">
         <h2 className="pagina__titulo">{textoDoTitulo}</h2>
@@ -470,7 +475,8 @@ export function CadernoPage() {
   const titulosDireita = visao === 'semana' ? faixaDaSemanaTexto(civil, inicio) : dataPorExtenso(civil);
 
   const paginaDireita = (
-    <PaginaDireita
+      <PaginaDireita
+        entradaAdesivos={<EntradaAdesivos soltos={soltos} />}
       semana={visao === 'semana'}
       titulo={titulosDireita}
       estacao={estacaoDoMes(civil.mes)}
@@ -498,7 +504,7 @@ export function CadernoPage() {
       onSalvarCor={(cor) => void salvarCor(cor)}
       onRemoverCor={(cor) => void removerCor(cor)}
       contagem={contagem}
-    />
+      />
   );
 
   // ----- Diálogos -----
@@ -526,6 +532,7 @@ export function CadernoPage() {
         />
 
         <AvisoOffline />
+        <BarraAdesivosSoltos soltos={soltos} />
         <p className="sr-only" aria-live="polite">{anuncioBusca}</p>
         {aviso && (
           <div className="caderno__aviso" role="alert">
@@ -551,6 +558,9 @@ export function CadernoPage() {
           />
         </div>
       </div>
+
+      <CamadasSoltos soltos={soltos} />
+      <EscolhaAdesivo soltos={soltos} />
 
       {janela?.tipo === 'formulario' && (
         <FormularioAtividade

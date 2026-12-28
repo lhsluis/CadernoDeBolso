@@ -121,7 +121,7 @@ export function LinhaDoDia<T extends ItemCaderno>({
 
   return (
     <div className="linha-dia" ref={rolagem} aria-label="Horários do dia">
-      <div className="linha-dia__grade" style={{ height: HORAS.length * ALTURA_HORA }}>
+      <div className="linha-dia__grade" data-soltos-regiao="horas" style={{ height: HORAS.length * ALTURA_HORA }}>
         {HORAS.map((hora) => (
           <div key={hora} className="linha-dia__hora" style={{ top: hora * ALTURA_HORA }}>
             <span className="linha-dia__rotulo">{String(hora).padStart(2, '0')}:00</span>

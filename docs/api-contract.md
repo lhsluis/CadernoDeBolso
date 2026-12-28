@@ -29,6 +29,7 @@ Todo erro sai no mesmo formato:
 | `ACTIVITY_LIMIT_REACHED` | 409 | Mais de 20000 atividades |
 | `COLOR_LIMIT_REACHED` | 409 | Mais de 24 cores salvas |
 | `NOTE_LIMIT_REACHED` | 409 | Mais de 12 post-its no mesmo dia ou semana |
+| `PAGE_STICKER_LIMIT_REACHED` | 409 | Mais de 20 adesivos soltos na mesma página |
 | `TOTP_INVALID` | 400 | Código do app errado |
 | `TOTP_REUSED` | 400 | Código do app já usado neste passo de 30 s |
 | `RECOVERY_CODE_INVALID` | 400 | Código de recuperação errado ou já usado |
@@ -177,6 +178,13 @@ Adesivos do post-it (`stickers`): lista de até 3 `{emoji, x, y}`. `emoji` segue
 - `POST /notes` `{scope, date, text, color?, stickers?}` → `201` item. Cor padrão `#f2de9b`. Posição vai para o fim do dia/semana.
 - `PATCH /notes/<id>` `{text?, color?, position?, date?, stickers?}` → item. `stickers` substitui a lista inteira. Em post-it de semana, `date` é normalizada de novo.
 - `DELETE /notes/<id>` → `204`.
+
+### Adesivos soltos (por página)
+Cada adesivo pertence a uma página: `tipo` (`dia`, `semana`, `mes`, `ano`) mais uma data-âncora. A semana usa a segunda da semana do usuário (como o post-it de semana). Máximo de 20 por página (`PAGE_STICKER_LIMIT_REACHED`, 409). `regiao` é um bloco pequeno da página: `cabecalho`, `cabecalho-direita`, `horas`, `postits`, `mes-grade`, `ano-mes-0` a `ano-mes-11`, ou `semana-dia-0` a `semana-dia-6` (domingo é 0). `x` e `y` são frações (0 a 1) desse bloco, então o adesivo rola com ele; `giro` em graus (-180 a 180); `tamanho` `pequeno`, `medio` ou `grande`; `ordem` é a camada (maior fica na frente). `emoji` é um só emoji (como nos adesivos de atividade).
+- `GET /page-stickers?tipo=&data=` → lista da página que contém `data`, de trás para a frente.
+- `POST /page-stickers` `{tipo, data, emoji, regiao, x, y, tamanho?, giro?}` → `201` item. A ordem vai para o topo.
+- `PATCH /page-stickers/<id>` `{regiao?, x?, y?, tamanho?, giro?, ordem?, emoji?}` → item. Só o dono; de outro usuário responde `404`.
+- `DELETE /page-stickers/<id>` → `204`.
 
 ### Cores salvas
 - `GET /colors` → `{colors: ["#rrggbb", ...]}`

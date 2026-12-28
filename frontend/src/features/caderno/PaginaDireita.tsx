@@ -41,6 +41,8 @@ export interface PaginaDireitaProps {
   onSalvarCor: (cor: string) => void;
   onRemoverCor: (cor: string) => void;
   contagem: string;
+  /** Entrada do modo de adesivos (no cabeçalho dos post-its). */
+  entradaAdesivos?: ReactNode;
   /** Lista do dia ainda não chegou: mostra "Carregando…" em vez de uma lista vazia. */
   carregandoDia: boolean;
   /** Falha ao ler o dia: mensagem com "Tentar de novo". */
@@ -75,7 +77,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
           onEscolherDia={props.onEscolherDia}
           onMover={props.onMoverNaSemana}
         />
-        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} />
+        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} />
       </div>
     );
   }
@@ -83,7 +85,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
   const lista = props.apenasSemHora ? props.itensDoDia.filter((item) => !item.horario) : props.itensDoDia;
   return (
     <div className="pagina-direita">
-      <header className="pagina__cabecalho">
+      <header className="pagina__cabecalho" data-soltos-regiao="cabecalho-direita">
         <div className="pagina__bloco-titulo">
           <h2 className="pagina__titulo pagina__titulo--data">{titulo}</h2>
         </div>
@@ -128,7 +130,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
       )}
 
       <div className="pagina-direita__extras" style={{ '--i': 1 } as CSSProperties}>
-        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} />
+        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} />
         {props.tempo}
       </div>
     </div>
