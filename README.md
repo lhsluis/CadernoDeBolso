@@ -164,7 +164,7 @@ WEBAUTHN_ORIGINS=https://caderno.seudominio.exemplo
 
 Depois de mudar o `.env`, rode `docker compose up -d`.
 
-**Synology:** o proxy é o próprio DSM (Painel de Controle, Portal de Login, Proxy reverso). O guia completo, com o NAS, está em [docs/deploy-synology.md](docs/deploy-synology.md).
+**Synology:** o proxy é o próprio DSM (Painel de Controle, Portal de Login, Proxy reverso). No NAS, use o `docker-compose.synology.yml` (sem limite de CPU, que alguns kernels do Synology recusam): descomente `COMPOSE_FILE` no `.env`, e todos os comandos `docker compose` da pasta usam esse arquivo. O guia completo, com o NAS, está em [docs/deploy-synology.md](docs/deploy-synology.md).
 
 ### Variáveis de ambiente
 

@@ -124,7 +124,7 @@ Campos adicionais: `two_factor_enabled` (bool), `passkey_count` (int), `city` (v
 - `GET /invites` → lista com `status`: `pending`, `used`, `revoked` ou `expired`, e `used_by` quando usado.
 - `DELETE /invites/<id>` → `204` (só convite pendente; senão `INVITE_NOT_PENDING`).
 
-CLI (produção: `docker compose exec backend flask ...`):
+CLI (produção: `docker compose exec app flask ...`):
 - `flask invite create [--count 1..20] [--minutes 5..10080, padrão 30]`
 - `flask user promote <email> [--revoke]`. Revogar admin expira os convites pendentes dele.
 - `flask user reset-password <email> [--yes]`. Senha temporária de 24 h e troca obrigatória; encerra as sessões. Sem `--yes`, pede confirmação.

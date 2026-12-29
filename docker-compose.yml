@@ -1,5 +1,6 @@
-# Caderno de Bolso no Synology (Container Manager → Projeto → esta pasta).
-# Guia passo a passo: docs/deploy-synology.md. Variáveis: .env.example (copie para .env e preencha).
+# Caderno de Bolso: "docker compose up -d --build" nesta pasta. Variáveis: .env.example (copie para .env e preencha).
+# No Synology use docker-compose.synology.yml (sem limite de CPU; ver docs/deploy-synology.md).
+# Mudou algo aqui? Leve a mudança também para docker-compose.synology.yml (são iguais, exceto o cpus).
 # O site e a API sobem num container só. A porta fica presa ao localhost do NAS: só o proxy reverso do DSM alcança.
 name: caderno-de-bolso
 

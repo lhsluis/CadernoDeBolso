@@ -9,32 +9,53 @@ Este guia coloca o Caderno de Bolso para rodar no seu NAS Synology, usando o **C
 ## 0. O que você vai precisar
 
 - Um Synology com DSM 7 e o pacote **Container Manager** instalado.
-- Acesso de administrador ao DSM e, se quiser, ao terminal por SSH (Painel de controle → Terminal e SNMP → Ativar SSH).
-- O código do projeto (a pasta `caderno` do PC, sem a pasta `node_modules` e sem o arquivo `.env`).
+- Acesso de administrador ao DSM e ao terminal por SSH (Painel de controle → Terminal e SNMP → Ativar SSH).
+- O **git** no NAS (pacote **Git Server** do DSM ou equivalente), para baixar o projeto pelo terminal.
 - O **domínio** do site: **[DOMÍNIO]**. Sem ele dá para testar pelo IP da rede, mas o login por passkey e o certificado HTTPS só funcionam de verdade com o domínio.
 
 Tempo: a primeira construção da imagem demora alguns minutos (o NAS compila o site).
 
 ---
 
-## 1. Preparar a pasta no NAS
+## 1. Baixar o projeto e preparar as pastas
 
-1. No **File Station**, crie a pasta `docker/caderno-de-bolso` (caminho: `/volume1/docker/caderno-de-bolso`).
-2. Copie para ela o conteúdo do projeto: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, as pastas `backend`, `frontend`, `deploy` e `scripts`. **Não copie** as configurações privadas da máquina de desenvolvimento, `backend/instance`, `backend/.venv`, `frontend/node_modules` nem nenhum arquivo `.env`.
-3. Descubra o usuário dono das pastas do Docker. Pelo SSH, rode:
+1. Pelo SSH, entre na pasta `/volume1/docker` e clone o repositório público:
+
+   ```
+   cd /volume1/docker
+   git clone https://github.com/lhsluis/CadernoDeBolso.git caderno-de-bolso
+   ```
+
+   A pasta `/volume1/docker/caderno-de-bolso` passa a ter o `Dockerfile`, os arquivos `docker-compose.yml` e `docker-compose.synology.yml`, o `.env.example` e o código. O repositório não tem nada privado: o `.env` e os dados são criados no NAS nos próximos passos. Para atualizar depois, use `git pull` (seção 7), não copie arquivos de novo.
+2. Descubra o usuário dono das pastas do Docker. Pelo SSH, rode:
 
    ```
    id admin
    ```
 
    A saída mostra `uid=1026` e `gid=100`. Esses são os valores padrão do DSM e já estão no `.env.example` (`PUID=1026`, `PGID=100`). Se o seu for outro, anote os números: eles vão no `.env`.
+3. Crie as pastas dos dados e dê a elas o dono certo:
+
+   ```
+   cd /volume1/docker/caderno-de-bolso
+   mkdir -p dados/banco dados/backups
+   sudo chown -R 1026:100 dados
+   ```
+
+   Se o `id admin` mostrou outros números, troque `1026:100` por eles (e use os mesmos no `.env`). Sem isso, o Docker cria as pastas como root, o app não consegue gravar o banco e não sobe (ver "Sem permissão de escrita" na seção 8).
 
 ---
 
 ## 2. Criar o arquivo `.env`
 
-1. Na pasta do projeto, copie `.env.example` para `.env`.
-   No File Station: clique com o botão direito em `.env.example` → Copiar → cole na mesma pasta → renomeie a cópia para `.env`.
+1. Na pasta do projeto, copie o modelo e deixe o arquivo com o seu usuário (assim o Editor de texto do DSM consegue salvar):
+
+   ```
+   cd /volume1/docker/caderno-de-bolso
+   sudo cp .env.example .env
+   sudo chown admin:users .env
+   ```
+
 2. Abra o `.env` (Editor de texto do DSM ou o editor que preferir) e preencha:
 
    - **`SECRET_KEY`**: a chave que protege sessões e o 2FA. Gere uma uma única vez, pelo SSH:
@@ -44,7 +65,8 @@ Tempo: a primeira construção da imagem demora alguns minutos (o NAS compila o 
      ```
 
      Copie a linha que aparecer e cole depois do `=`. **Guarde uma cópia desse valor em lugar seguro.** Trocar a chave depois desloga todo mundo e invalida o 2FA.
-   - **`PUID` e `PGID`**: os números do passo 1.3 (padrão 1026 e 100).
+   - **`PUID` e `PGID`**: os números do passo 1.2 (padrão 1026 e 100).
+   - **`COMPOSE_FILE`**: tire o `#` da linha `# COMPOSE_FILE=docker-compose.synology.yml`. Assim todo `docker compose` da pasta usa a versão sem limite de CPU, inclusive o script de restauração de backup (seção 6).
    - **`WEBAUTHN_RP_ID` e `WEBAUTHN_ORIGINS`**: deixe **vazios** enquanto não tiver o domínio. Quando tiver, preencha:
 
      ```
@@ -64,10 +86,12 @@ Tempo: a primeira construção da imagem demora alguns minutos (o NAS compila o 
 **Opção A: pelo Container Manager (interface)**
 
 1. Container Manager → **Projeto** → **Criar**.
-2. Nome: `caderno-de-bolso`. Caminho: `/volume1/docker/caderno-de-bolso`. Fonte: **criar docker-compose.yml a partir da pasta existente** (o DSM encontra o `docker-compose.yml`).
+2. Nome: `caderno-de-bolso`. Caminho: `/volume1/docker/caderno-de-bolso`. Fonte: **criar a partir da pasta existente**. O DSM procura o `docker-compose.yml`, que tem limite de CPU. Se o log mostrar o erro `CPU CFS scheduler`, use a Opção B.
 3. Avance e clique em **Concluído**. O DSM constrói a imagem e inicia o container. Acompanhe em **Projeto → caderno-de-bolso → Log**.
 
-**Opção B: pelo terminal (SSH)**
+**Opção B: pelo terminal (SSH) — recomendada no Synology**
+
+Com `COMPOSE_FILE` descomentado no `.env` (passo 2), o comando usa o `docker-compose.synology.yml` sozinho:
 
 ```
 cd /volume1/docker/caderno-de-bolso
@@ -203,19 +227,27 @@ Se o backup estiver danificado, o script não mexe em nada e sobe o app com o ba
    sudo docker tag caderno-de-bolso:local caderno-de-bolso:anterior
    ```
 
-2. Copie os arquivos novos do projeto para a pasta, **sem sobrescrever o `.env`** e sem apagar `dados/`.
-3. Construa e suba:
+2. Baixe as mudanças pelo git (o `.env` e a pasta `dados/` não estão no git, então não são tocados). Rode como `admin`, sem `sudo`, para os arquivos continuarem com o seu dono:
 
    ```
    cd /volume1/docker/caderno-de-bolso
+   git pull
+   ```
+
+   Se o `git pull` reclamar de alterações locais, não force nada: rode `git status`, veja o que mudou e pergunte antes de descartar.
+3. Construa e suba:
+
+   ```
    sudo docker compose up -d --build
    ```
 
 Antes de migrar o banco, o container faz a cópia `antes-de-subir/`. Se a migração falhar, o app não sobe e o erro aparece no log.
 
+**Quem usa um script de deploy próprio** (um que faz git pull, build e subida sozinho): aponte o script para `docker-compose.synology.yml`, mantenha o nome do projeto `caderno-de-bolso` e pule o backup de Postgres, porque o app usa SQLite. A cópia do banco já sai sozinha em `antes-de-subir/` a cada subida.
+
 **Voltar à versão anterior**
 
-1. No `.env`, troque `VERSAO_IMAGEM=local` por `VERSAO_IMAGEM=anterior`.
+1. No `.env`, troque `VERSAO_IMAGEM=local` por `VERSAO_IMAGEM=anterior`. Isso volta só a imagem (o código que roda). A pasta continua com o código novo do git, e o rollback não precisa do git.
 2. Suba sem construir de novo:
 
    ```
@@ -237,7 +269,8 @@ Depois de confirmar que tudo voltou, você pode trocar `VERSAO_IMAGEM` de novo p
 | O que aparece | O que fazer |
 |---|---|
 | Container reinicia sem parar (`Restarting`) | Veja o log: `sudo docker logs caderno-de-bolso`. Causas comuns: `SECRET_KEY` vazia ou curta (mínimo 32 caracteres) ou faltando. |
-| Log diz "Sem permissão de escrita em /data/banco" | `PUID` e `PGID` do `.env` não batem com o dono das pastas. Refaça o passo 1.3 e ajuste o `.env`. |
+| Log diz "Sem permissão de escrita em /data/banco" | `PUID` e `PGID` do `.env` não batem com o dono das pastas. Refaça o passo 1.3 (`chown` das pastas `dados`) e confira o `.env`. |
+| Erro `NanoCPUs can not be set, as your kernel does not support CPU CFS scheduler` | O kernel do NAS recusa limite de CPU. Use o `docker-compose.synology.yml`: descomente `COMPOSE_FILE` no `.env` (passo 2) e suba pela Opção B (seção 3). |
 | Log diz "A migração falhou" | Não force a subida. Veja a mensagem acima dela no log. A cópia de antes está em `dados/backups/antes-de-subir/`. |
 | Log diz "A cópia de segurança falhou (o banco pode estar danificado)" e o container reinicia em loop | Restaure um backup íntegro com `sudo sh deploy/restaurar-backup.sh diarios/<arquivo>.db` (seção 6). O script para o container que está reiniciando e guarda o banco danificado em `antes-da-restauracao/`. |
 | O site abre, mas sem cadeado (HTTP) | Confirme que a regra do proxy usa HTTPS na origem e que o certificado está associado ao domínio (passo 4.1). |
@@ -245,7 +278,7 @@ Depois de confirmar que tudo voltou, você pode trocar `VERSAO_IMAGEM` de novo p
 | Passkey responde erro de configuração | `WEBAUTHN_RP_ID` e `WEBAUTHN_ORIGINS` estão vazios. Preencha com o domínio (passo 2) e reinicie. |
 | Login pede código do 2FA e você não tem mais acesso | Um administrador roda `flask user disable-2fa <email>` (passo 5). |
 | Muitas tentativas de login bloqueadas de uma vez só | O DSM não está enviando o `X-Forwarded-For`. Confira o passo 4.3. |
-| O build demora ou o NAS fica lento | Normal na primeira vez. O container usa até 384 MB de memória e 1 processador. Construa com o NAS menos ocupado. |
+| O build demora ou o NAS fica lento | Normal na primeira vez. O container usa até 384 MB de memória. Construa com o NAS menos ocupado. |
 | Trocou a `SECRET_KEY` e todo mundo caiu | Esperado: a chave mudou. Os usuários entram de novo. Quem tinha 2FA usa `disable-2fa` e reativa no Perfil. |
 
 Para ver o estado geral a qualquer momento:
@@ -275,5 +308,5 @@ Para desligar tudo (campo "Lembrar", sino e agendador), use `LEMBRETES=false` e 
 
 - A porta 8090 fica presa ao `127.0.0.1` do NAS: só o proxy do DSM chega até ela.
 - O container roda com um usuário comum (não root), sem capacidades extras, com sistema de arquivos somente leitura. Escreve apenas no banco, nos backups e numa pasta temporária.
-- Memória e processador têm limite (384 MB e 1 CPU).
+- A memória tem limite (384 MB). O processador não tem limite no `docker-compose.synology.yml`, porque alguns kernels do Synology recusam esse limite.
 - O `.env` e a pasta `dados/` nunca vão para o git nem para a imagem.
