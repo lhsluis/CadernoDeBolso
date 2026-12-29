@@ -14,7 +14,7 @@ Status em 2026-12-29:
 - Fase 6 em andamento: publicado no GitHub, com README com imagens, instalação com Docker testada em cópia limpa e testes automáticos passando; faltam o domínio e o deploy no Synology real.
 - Fase 7 concluída: lembretes por push, sino de notificações, feriados, adesivos soltos na página e impressão em PDF.
 - "Depois da v1" segue planejado.
-- Testes de hoje: 336 do servidor, 303 do site e 209 no navegador, todos passando.
+- Testes de hoje: 340 do servidor, 313 do site e 236 no navegador, todos passando.
 
 ## Decisões vigentes
 
@@ -126,6 +126,8 @@ Status em 2026-12-29:
 - [x] Sino de notificações dos lembretes (funciona sem push; contador, painel agrupado, marcar como lida, offline só leitura)
 - [x] Feriados
 - [x] Adesivos soltos na página
+- [x] Adesivos arrastados entre a página esquerda e a direita
+- [x] Caderno com o celular deitado (semana em sete colunas, cabeçalho compacto)
 - [x] Impressão em PDF
 
 ## Depois da v1 · planejada
