@@ -668,3 +668,75 @@ html:has(.amostra) {
     min-height: 0;
   }
 }
+
+/* Tablet em pé (640 a 1023 px): o caderno cresce até o pé da janela, com uma margem pequena (24 px e a área segura).
+   Se o conteúdo for maior, a página rola, como antes. O espaço extra vai para o conteúdo útil: na Semana, as duas
+   linhas de dias dividem a sobra (os post-its ficam embaixo); no Mês e no Ano, a grade estica; no Dia, a área das
+   horas cresce no lugar do limite de 68 dvh (sem sobra, ele continua valendo). Abaixo de 640 px a barra de visões é
+   fixa e a folga de 136 px continua; a faixa deitada (acima) não é mexida, só o vazio abaixo do caderno muda. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .amostra {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .amostra__conteudo {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .amostra__mesa {
+    flex: 1 1 auto;
+  }
+
+  .amostra .livro {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .amostra .livro__paginas {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+  }
+
+  /* Mês, Ano e Dia: a página da esquerda cresce; a da direita fica com o seu conteúdo. */
+  .amostra .livro__pagina--esquerda {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .amostra .livro__pagina--direita {
+    flex: 0 0 auto;
+  }
+
+  .amostra .pagina-esquerda {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Semana: as duas páginas dividem a sobra igualmente; as duas linhas de dias crescem juntas. */
+  .amostra .livro:has(.pagina-direita--semana) .livro__pagina {
+    flex: 1 1 auto;
+  }
+
+  .amostra .grade {
+    flex: 1 1 auto;
+  }
+
+  .amostra .ano-minis {
+    flex: 1 1 auto;
+  }
+
+  /* Dia: as horas partem de 68 dvh e crescem com a sobra; com pouco conteúdo, a área chega ao pé da página. */
+  .amostra .linha-dia {
+    flex: 1 1 68dvh;
+    max-height: none;
+  }
+}

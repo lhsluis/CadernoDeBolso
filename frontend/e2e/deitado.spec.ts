@@ -1,7 +1,10 @@
 // Celular e tablet deitados: topo compacto, sem rolagem lateral, espelho do cabeçalho escondido abaixo de 1024 px,
 // e a Semana numa linha só (sete colunas de mesma largura e mesma altura de topo). Em 1366 px o espelho continua.
 // Capturas (CAPTURAS_DIR): npm run e2e:rapido -- --project=deitado, com CAPTURAS_DIR apontando para uma pasta.
-import { expect, test, escrever, capturar } from './caderno.fixtures';
+import type { Page } from '@playwright/test';
+import path from 'node:path';
+import { expect, test, escrever, capturar, noServidor } from './caderno.fixtures';
+import { PASTA_CAPTURAS } from './ambiente';
 
 const DIA = '2027-09-06';
 const DEITADOS = [
@@ -177,4 +180,128 @@ test.describe('visão do dia: sem espaço vazio antes de 00:00 nem depois de 24:
       expect(fimArea!.y + fimArea!.height - (grade!.y + grade!.height), 'depois das 24:00 sobra pouco').toBeLessThanOrEqual(16);
     });
   }
+});
+
+// iPad em pé (768 a 820 px de largura, retrato): o caderno vai até o pé da janela nas quatro visões. Com pouco
+// conteúdo, a base do papel fica até 40 px acima do pé; com mais conteúdo, a página rola. Semana numa semana própria
+// (março de 2028), limpa antes de cada teste.
+const DIA_IPAD = '2028-03-15';
+const IPADS = [
+  { nome: '768x1024', largura: 768, altura: 1024 },
+  { nome: '810x1080', largura: 810, altura: 1080 },
+  { nome: '820x1180', largura: 820, altura: 1180 },
+] as const;
+
+async function limparMarco(page: Page) {
+  for (const atividade of await noServidor(page, '2028-03-01', '2028-03-31')) {
+    await escrever(page, 'DELETE', `/activities/${atividade.id}`);
+  }
+  const notas = (await (await page.request.get('/api/v1/notes?from=2028-03-01&to=2028-03-31')).json()) as Array<{ id: number }>;
+  for (const nota of notas) {
+    await escrever(page, 'DELETE', `/notes/${nota.id}`);
+  }
+}
+
+async function pousarPouco(page: Page) {
+  await limparMarco(page);
+  await escrever(page, 'POST', '/activities', atividadeCorpo({ title: 'Aula de violão', date: '2028-03-13' }));
+  await escrever(page, 'POST', '/activities', atividadeCorpo({ title: 'Consulta de rotina', date: '2028-03-15' }));
+  await escrever(page, 'POST', '/activities', atividadeCorpo({ title: 'Comprar pão', date: '2028-03-17' }));
+  await escrever(page, 'POST', '/notes', { scope: 'day', date: DIA_IPAD, text: 'Levar o casaco' });
+}
+
+async function capturarPagina(page: Page, nome: string) {
+  if (!PASTA_CAPTURAS) return;
+  await page.screenshot({ path: path.join(PASTA_CAPTURAS, nome), fullPage: true, animations: 'disabled' });
+}
+
+async function esperarAnimacoes(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+}
+
+test.describe('iPad em pé: o caderno vai até o pé da janela', () => {
+  for (const tela of IPADS) {
+    for (const visao of VISOES) {
+      test(`${tela.nome}, visão ${visao}: a base do papel encosta no pé da janela`, async ({ pagina: page }) => {
+        await page.setViewportSize({ width: tela.largura, height: tela.altura });
+        await pousarPouco(page);
+        await page.goto(`/?visao=${visao}&data=${DIA_IPAD}`);
+        await expect(page.locator('.livro')).toBeVisible();
+        await esperarAnimacoes(page);
+
+        await capturarPagina(page, `ipad-${tela.nome}-${visao}.png`);
+
+        const medida = await page.evaluate(() => ({
+          base: document.querySelector('.livro__paginas')!.getBoundingClientRect().bottom,
+          rolagem: document.documentElement.scrollHeight - window.innerHeight,
+        }));
+        const falta = tela.altura - medida.base;
+        expect(falta, 'base do papel até 40 px acima do pé da janela').toBeLessThanOrEqual(40);
+        if (medida.rolagem <= 0) {
+          expect(falta, 'sem rolagem: a base não passa do pé').toBeGreaterThanOrEqual(0);
+        }
+
+        if (visao === 'semana') {
+          expect(medida.rolagem, 'sem rolagem vertical').toBeLessThanOrEqual(0);
+          const dias = await page.locator('.semana__dia').evaluateAll((els) =>
+            els.map((el) => {
+              const r = el.getBoundingClientRect();
+              return { y: Math.round(r.top), h: r.height };
+            }),
+          );
+          const linhas = [...new Set(dias.map((d) => d.y))].sort((a, b) => a - b);
+          if (linhas.length === 2) {
+            const alturas = linhas.map((y) => dias.find((d) => d.y === y)!.h);
+            const proporcao = Math.max(...alturas) / Math.min(...alturas);
+            expect(proporcao, 'as duas linhas de dias com alturas próximas').toBeLessThanOrEqual(1.15);
+          }
+        }
+
+      });
+    }
+  }
+
+  test('810x1080 semana com 25 atividades: nada cortado nem sobreposto aos post-its', async ({ pagina: page }) => {
+    await page.setViewportSize({ width: 810, height: 1080 });
+    await limparMarco(page);
+    const titulos = ['Reunião', 'Academia', 'Pagar a conta de luz e de água da casa', 'Ligar para o dentista'];
+    for (let i = 0; i < 25; i += 1) {
+      const dia = 12 + (i % 7);
+      await escrever(page, 'POST', '/activities', atividadeCorpo({ title: `${titulos[i % 4]} ${i + 1}`, date: `2028-03-${dia}` }));
+    }
+    await page.goto(`/?visao=semana&data=${DIA_IPAD}`);
+    await expect(page.locator('.semana__dia').first()).toBeVisible();
+    await esperarAnimacoes(page);
+
+    const cortados = await page.locator('.semana__dia').evaluateAll((els) =>
+      els.filter((el) => el.scrollHeight > el.clientHeight + 1).length,
+    );
+    expect(cortados, 'dias com conteúdo cortado').toBe(0);
+
+    const postits = page.locator('.postits').first();
+    await expect(postits).toBeVisible();
+    const caixa = await postits.boundingBox();
+    expect(caixa, 'caixa dos post-its').not.toBeNull();
+    const p = { left: caixa!.x, right: caixa!.x + caixa!.width, top: caixa!.y, bottom: caixa!.y + caixa!.height };
+    const sobrepostos = await page.locator('.semana__dia').evaluateAll(
+      (els, q) =>
+        els.filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top;
+        }).length,
+      p,
+    );
+    expect(sobrepostos, 'dias sobrepostos aos post-its').toBe(0);
+
+    await capturarPagina(page, 'ipad-810x1080-semana-25-atividades.png');
+  });
+
+  test('780x360 semana: captura para conferir o deitado', async ({ pagina: page }) => {
+    await page.setViewportSize({ width: 780, height: 360 });
+    await pousarPouco(page);
+    await page.goto(`/?visao=semana&data=${DIA_IPAD}`);
+    await expect(page.locator('.semana__dia').first()).toBeVisible();
+    await esperarAnimacoes(page);
+    await capturarPagina(page, 'ipad-780x360-semana.png');
+  });
 });
