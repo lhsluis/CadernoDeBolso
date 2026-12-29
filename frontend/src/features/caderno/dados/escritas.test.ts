@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { escreverOtimista } from './escritas';
+import { iniciarSessaoOffline, reiniciarLeituraOfflineParaTestes } from '../../../lib/leituraOffline';
 
 const turno = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -65,5 +66,49 @@ describe('escreverOtimista', () => {
     await c1;
     await c2;
     expect(tela.done).toBe(false);
+  });
+});
+
+describe('escritas de sessões diferentes', () => {
+  beforeEach(() => {
+    (globalThis as { window?: unknown }).window = { localStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } };
+    reiniciarLeituraOfflineParaTestes();
+  });
+
+  it('a escrita da conta nova não espera a escrita da conta anterior que ainda está em voo no mesmo item', async () => {
+    iniciarSessaoOffline(1);
+    let liberarPrimeira: () => void = () => undefined;
+    const enviarPrimeira = () => new Promise<void>((r) => (liberarPrimeira = r));
+    const enviarSegunda = async () => undefined;
+    const primeira = escreverOtimista({ chave: 'atividade:5', campos: true, base: false, aplicar: () => undefined, enviar: enviarPrimeira, finalizar: () => undefined });
+    iniciarSessaoOffline(2); // conta 2 entra enquanto a escrita da conta 1 ainda está em voo
+    let enviouSegunda = false;
+    const segunda = escreverOtimista({ chave: 'atividade:5', campos: false, base: true, aplicar: () => undefined, enviar: async () => { enviouSegunda = true; await enviarSegunda(); }, finalizar: () => undefined });
+    await turno();
+    expect(enviouSegunda, 'a escrita da conta 2 deve ser enviada sem esperar a da conta 1').toBe(true);
+    expect(await segunda).toBe(true);
+    liberarPrimeira();
+    await primeira;
+  });
+});
+
+describe('escrita que ainda está na fila quando a sessão muda', () => {
+  beforeEach(() => {
+    (globalThis as { window?: unknown }).window = { localStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } };
+    reiniciarLeituraOfflineParaTestes();
+  });
+
+  it('a segunda escrita do mesmo alvo não é enviada depois da troca de conta', async () => {
+    iniciarSessaoOffline(1);
+    let liberarPrimeira: () => void = () => undefined;
+    const primeira = escreverOtimista({ chave: 'atividade:9', campos: 'a', base: 'x', aplicar: () => undefined, enviar: () => new Promise<void>((r) => (liberarPrimeira = r)), finalizar: () => undefined });
+    let enviouSegunda = false;
+    const segunda = escreverOtimista({ chave: 'atividade:9', campos: 'b', base: 'x', aplicar: () => undefined, enviar: async () => { enviouSegunda = true; }, finalizar: () => undefined });
+    iniciarSessaoOffline(2); // a conta 2 entra com a primeira ainda em voo e a segunda na fila
+    liberarPrimeira();
+    await primeira;
+    await turno();
+    expect(enviouSegunda, 'a escrita da conta 1 não pode sair com a sessão da conta 2').toBe(false);
+    expect(await segunda).toBe(false);
   });
 });

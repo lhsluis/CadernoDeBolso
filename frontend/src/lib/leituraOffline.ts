@@ -100,6 +100,15 @@ export function iniciarSessaoOffline(usuarioId: number): void {
 }
 
 /**
+ * Guarda o usuário que acabou de entrar (resposta do login, cadastro ou passkey). Sem isso, a casca só abre
+ * offline depois de um GET de /auth/me; um recarregamento logo após o login, com a rede caindo antes da resposta,
+ * ficava sem cópia. Usa a geração atual: se a sessão mudar antes, não grava.
+ */
+export function guardarUsuarioDoLogin(usuario: User, agora: number = Date.now()): void {
+  gravarLeitura('/auth/me', usuario, geracaoSessaoOffline(), agora);
+}
+
+/**
  * Outra aba mudou a leitura guardada (evento storage): se o dono não é mais o desta aba, a aba adota o dono
  * atual (o do cookie de sessão compartilhado) ou fica sem dono. Respostas que começaram antes são descartadas.
  */

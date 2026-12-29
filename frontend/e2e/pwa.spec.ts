@@ -67,7 +67,17 @@ async function criarAtividade(page: Page, titulo: string) {
 }
 
 async function contexto(navegador: import('@playwright/test').Browser, ip: string): Promise<BrowserContext> {
-  return navegador.newContext({ viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': ip } });
+  const ctx = await navegador.newContext({ viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': ip } });
+  // Atraso artificial nas respostas da API (só com ATRASO_API_MS): sorteado de 0 a esse valor, em ms.
+  const atrasoMaximo = Number(process.env.ATRASO_API_MS ?? 0);
+  if (atrasoMaximo > 0) {
+    await ctx.route('**/api/**', async (rota) => {
+      // Atrasa o pedido (não a resposta): uma navegação que cancela o pedido não quebra o harness.
+      await new Promise((r) => setTimeout(r, Math.random() * atrasoMaximo));
+      await rota.continue().catch(() => undefined);
+    });
+  }
+  return ctx;
 }
 
 test.describe('instalação', () => {
@@ -186,6 +196,8 @@ test.describe('casca offline e leitura guardada', () => {
   });
 
   test('sair apaga a leitura guardada e os caches de dados; o próximo usuário não vê nada do anterior', async ({ browser }) => {
+    // Fluxo longo (duas contas, saída, recarregamentos): com atraso artificial nas respostas precisa de mais tempo.
+    test.setTimeout(120_000);
     const ip = ipDoTeste();
     const ctx = await contexto(browser, ip);
     const page = await ctx.newPage();
@@ -199,7 +211,12 @@ test.describe('casca offline e leitura guardada', () => {
     await expect(page.getByText('Segredo do primeiro').first()).toBeVisible();
     expect(await leituraGuardada(page)).not.toBeNull();
 
+    // A tela de Perfil lê a lista de passkeys ao abrir: espera essa resposta antes de sair (senão ela chegaria
+    // depois da saída, com a sessão já encerrada, e o vigia acusaria um 401 de quem já saiu).
+    const listaDePasskeys = page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/passkeys') && r.request().method() === 'GET', { timeout: 10_000 }).catch(() => null);
     await page.goto('/perfil');
+    await listaDePasskeys;
+    await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'Sair', exact: true }).click();
     await expect(page).toHaveURL(`${BASE_URL}/entrar`);
     expect(await page.evaluate((chave) => window.localStorage.getItem(chave), CHAVE_LEITURA)).toBeNull();
@@ -217,11 +234,16 @@ test.describe('casca offline e leitura guardada', () => {
 
     await entrarNoCaderno(page, segundo.email, segundo.senha);
     await page.reload();
+    // Espera o caderno do segundo aparecer: só então a leitura dele está guardada (a resposta de /auth/me chegou).
+    await expect(page.getByRole('heading', { name: 'Caderno de Bolso', exact: true })).toBeVisible();
     await expect(page.getByText('Segredo do primeiro')).toHaveCount(0);
     // Precondição: a leitura da segunda conta já foi guardada (ela é gravada depois que os dados chegam).
     await expect.poll(async () => Object.keys((await leituraGuardada(page))?.itens ?? {}).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    // A verificação só vale se houver leitura guardada do segundo para conferir.
     const guardadoDoSegundo = await leituraGuardada(page);
-    expect(JSON.stringify(guardadoDoSegundo ?? {})).not.toContain('Segredo do primeiro');
+    expect(guardadoDoSegundo, 'leitura guardada do segundo antes de cair a rede').not.toBeNull();
+    expect(Object.keys(guardadoDoSegundo!.itens)).toContain('/auth/me');
+    expect(JSON.stringify(guardadoDoSegundo)).not.toContain('Segredo do primeiro');
 
     // Precondição: a página já é controlada pelo service worker (senão o recarregamento sem rede não vem da casca).
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15_000 });
@@ -406,3 +428,4 @@ test('proxy do Synology com o container parado (502/503/504 em HTML): usa a cóp
   conferir(vig, ['401 /api/v1/auth/me', '503 /api/v1/auth/me', '503 /api/v1/activities', '503 /api/v1/notes', '503 /api/v1/page-stickers', '503 /api/v1/categories', '503 /api/v1/colors', '503 /api/v1/weather/forecast', '503 /api/v1/notificacoes/contagem']);
   await ctx.close();
 });
+

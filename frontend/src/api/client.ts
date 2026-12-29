@@ -36,10 +36,13 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 
 let csrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
+/** Sessão em que o pedido de token começou: um token de outra sessão nunca é usado nem guardado. */
+let csrfRequestGeracao = -1;
 
-/** Descarta o token CSRF em memória (após login, cadastro e logout). */
+/** Descarta o token CSRF em memória e o pedido em voo (após login, cadastro e logout). */
 export function clearCsrfToken(): void {
   csrfToken = null;
+  csrfRequest = null;
 }
 
 async function doFetch(method: Method, path: string, body?: BodyInit, headers?: Record<string, string>): Promise<Response> {
@@ -79,17 +82,21 @@ async function parseError(res: Response): Promise<ApiError> {
 }
 
 async function getCsrfToken(): Promise<string> {
+  const geracao = geracaoSessaoOffline();
   if (csrfToken) return csrfToken;
-  if (!csrfRequest) {
-    csrfRequest = (async () => {
+  if (!csrfRequest || csrfRequestGeracao !== geracao) {
+    const pedido: Promise<string> = (async () => {
       const res = await doFetch('GET', '/auth/csrf');
       if (!res.ok) throw await parseError(res);
       const data = (await res.json()) as CsrfResponse;
-      csrfToken = data.csrf_token;
+      // Só guarda o token se a sessão ainda é a mesma: o de uma sessão anterior não vale para a nova.
+      if (geracaoSessaoOffline() === geracao) csrfToken = data.csrf_token;
       return data.csrf_token;
     })().finally(() => {
-      csrfRequest = null;
+      if (csrfRequest === pedido) csrfRequest = null;
     });
+    csrfRequest = pedido;
+    csrfRequestGeracao = geracao;
   }
   return csrfRequest;
 }
@@ -97,6 +104,8 @@ async function getCsrfToken(): Promise<string> {
 async function request<T>(method: Method, path: string, json?: unknown): Promise<T> {
   const unsafe = UNSAFE_METHODS.has(method);
   let csrfRetried = false;
+  // Sessão de quando o pedido começou: um 401 que chega depois de uma saída ou de outra entrada não é desta sessão.
+  const geracaoDoPedido = geracaoSessaoOffline();
   // Sem internet, salvar fica bloqueado com explicação (o texto digitado continua na tela).
   if (unsafe && typeof navigator !== 'undefined' && navigator.onLine === false) throw new ApiError('OFFLINE', '', 0);
 
@@ -108,6 +117,8 @@ async function request<T>(method: Method, path: string, json?: unknown): Promise
       body = JSON.stringify(json);
     }
     if (unsafe) headers['X-CSRFToken'] = await getCsrfToken();
+    // Escrita de uma sessão anterior (conta trocada ou saída depois de começar) não é enviada nem repetida.
+    if (unsafe && geracaoSessaoOffline() !== geracaoDoPedido) throw new ApiError('SESSAO_TROCADA', '', 0);
 
     const res = await doFetch(method, path, body, headers);
     if (res.ok) {
@@ -122,8 +133,9 @@ async function request<T>(method: Method, path: string, json?: unknown): Promise
       csrfToken = null;
       continue;
     }
-    if (res.status === 401 && !PUBLIC_AUTH_PATHS.has(path)) {
-      // Sessão recusada: a leitura guardada dessa conta sai do navegador.
+    if (res.status === 401 && !PUBLIC_AUTH_PATHS.has(path) && geracaoDoPedido === geracaoSessaoOffline()) {
+      // Sessão recusada: a leitura guardada dessa conta sai do navegador. Um 401 de pedido de outra sessão
+      // (chegou depois da saída ou da entrada de outra conta) é ignorado: não derruba quem está logado agora.
       apagarLeituraOffline();
       onUnauthorized?.();
     }

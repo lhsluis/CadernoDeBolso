@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getJson } from './client';
+import { clearCsrfToken, getJson, sendJson, setUnauthorizedHandler } from './client';
 import { ApiError } from './client';
-import { geracaoSessaoOffline, gravarLeitura, iniciarSessaoOffline, reiniciarLeituraOfflineParaTestes, usoOffline, zerarUsoOffline } from '../lib/leituraOffline';
+import { apagarLeituraOffline, geracaoSessaoOffline, gravarLeitura, iniciarSessaoOffline, reiniciarLeituraOfflineParaTestes, usoOffline, zerarUsoOffline } from '../lib/leituraOffline';
 
 // Respostas do servidor simuladas: a API (JSON) e o proxy do Synology (HTML) quando o container está parado.
 function criarStorage() {
@@ -69,5 +69,139 @@ describe('leitura com servidor com problema', () => {
     expect(usoOffline()).toBe(T + 5000);
     zerarUsoOffline();
     expect(usoOffline()).toBeNull();
+  });
+});
+
+describe('401 de um pedido de sessão anterior', () => {
+  let fetchOriginal: typeof fetch;
+
+  beforeEach(() => {
+    (globalThis as { window?: unknown }).window = { localStorage: criarStorage() };
+    reiniciarLeituraOfflineParaTestes();
+    fetchOriginal = globalThis.fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = fetchOriginal;
+    setUnauthorizedHandler(null);
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  // Resposta 401 que só chega quando o teste liberar (simula rede lenta).
+  function respostaAtrasada401() {
+    let liberar: () => void = () => undefined;
+    globalThis.fetch = vi.fn(
+      () =>
+        new Promise<Response>((resolver) => {
+          liberar = () => resolver(new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: '' } }), { status: 401, headers: { 'Content-Type': 'application/json' } }));
+        }),
+    ) as unknown as typeof fetch;
+    return () => liberar();
+  }
+
+  it('um 401 que chega depois da entrada de outra conta não derruba a sessão atual', async () => {
+    iniciarSessaoOffline(1);
+    const derrubar = vi.fn();
+    setUnauthorizedHandler(derrubar);
+    const liberar = respostaAtrasada401();
+    const pedido = getJson('/categories').catch(() => null);
+    iniciarSessaoOffline(2); // a conta 2 entra antes da resposta do pedido da conta 1
+    liberar();
+    await pedido;
+    expect(derrubar).not.toHaveBeenCalled();
+  });
+
+  it('um 401 que chega depois da saída não apaga a leitura de quem entrou depois', async () => {
+    iniciarSessaoOffline(1);
+    const derrubar = vi.fn();
+    setUnauthorizedHandler(derrubar);
+    const liberar = respostaAtrasada401();
+    const pedido = getJson('/categories').catch(() => null);
+    apagarLeituraOffline(); // saída
+    iniciarSessaoOffline(2);
+    gravarLeitura('/colors', ['#00ff00'], geracaoSessaoOffline(), T + 9000);
+    liberar();
+    await pedido;
+    expect(derrubar).not.toHaveBeenCalled();
+    expect(usoOffline()).toBeNull();
+  });
+
+  it('um 401 da sessão atual continua derrubando (sessão expirada)', async () => {
+    iniciarSessaoOffline(1);
+    const derrubar = vi.fn();
+    setUnauthorizedHandler(derrubar);
+    const liberar = respostaAtrasada401();
+    const pedido = getJson('/categories').catch(() => null);
+    liberar();
+    await pedido;
+    expect(derrubar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('escrita atrasada e sessão trocada', () => {
+  let fetchOriginal: typeof fetch;
+
+  beforeEach(() => {
+    clearCsrfToken();
+    (globalThis as { window?: unknown }).window = { localStorage: criarStorage() };
+    reiniciarLeituraOfflineParaTestes();
+    fetchOriginal = globalThis.fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = fetchOriginal;
+    setUnauthorizedHandler(null);
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it('403 de CSRF que chega depois da troca de conta não reenvia a escrita com a sessão nova', async () => {
+    iniciarSessaoOffline(1);
+    const chamadas: string[] = [];
+    let liberarPost: () => void = () => undefined;
+    globalThis.fetch = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      const caminho = String(url);
+      const metodo = init?.method ?? 'GET';
+      chamadas.push(`${metodo} ${caminho}`);
+      if (caminho.endsWith('/auth/csrf')) return Promise.resolve(new Response(JSON.stringify({ csrf_token: 'token-1' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      return new Promise<Response>((resolver) => {
+        liberarPost = () => resolver(new Response(JSON.stringify({ error: { code: 'CSRF_INVALID', message: '' } }), { status: 403, headers: { 'Content-Type': 'application/json' } }));
+      });
+    }) as unknown as typeof fetch;
+    const pedido = sendJson('POST', '/activities', { title: 'Conta 1' }).then(
+      () => 'ok',
+      (erro: ApiError) => erro.code,
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    iniciarSessaoOffline(2); // a conta 2 entra antes da resposta 403 da conta 1
+    liberarPost();
+    expect(await pedido).toBe('SESSAO_TROCADA');
+    expect(chamadas.filter((c) => c.startsWith('POST /api/v1/activities'))).toHaveLength(1);
+  });
+
+  it('token CSRF pedido antes da troca de conta não é guardado para a conta nova', async () => {
+    iniciarSessaoOffline(1);
+    let liberarCsrf: () => void = () => undefined;
+    const chamadasCsrf: number[] = [];
+    let n = 0;
+    globalThis.fetch = vi.fn((url: string | URL | Request) => {
+      const caminho = String(url);
+      if (caminho.endsWith('/auth/csrf')) {
+        chamadasCsrf.push(++n);
+        const resposta = () => new Response(JSON.stringify({ csrf_token: `token-${n}` }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        // Só o primeiro pedido de token fica em voo (chega depois da troca de conta); os seguintes respondem na hora.
+        if (n === 1) return new Promise<Response>((resolver) => (liberarCsrf = () => resolver(resposta())));
+        return Promise.resolve(resposta());
+      }
+      return Promise.resolve(new Response(JSON.stringify({ id: 1 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    }) as unknown as typeof fetch;
+    const primeiro = sendJson('POST', '/activities', { title: 'antiga' }).catch(() => null);
+    await new Promise((r) => setTimeout(r, 0));
+    iniciarSessaoOffline(2);
+    liberarCsrf(); // token da sessão 1 chega depois da troca
+    await primeiro;
+    await new Promise((r) => setTimeout(r, 0));
+    await sendJson('POST', '/activities', { title: 'nova' });
+    // A conta 2 precisa de um token novo, não o da conta 1.
+    expect(chamadasCsrf.length).toBe(2);
   });
 });
