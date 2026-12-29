@@ -66,6 +66,27 @@ async function pushDoServico(contexto: BrowserContext, pagina: Page, dados: Reco
   await cdp.send('ServiceWorker.deliverPushMessage', { origin: ORIGEM, registrationId: registro as unknown as string, data: JSON.stringify(dados) });
 }
 
+/** Anota no service worker cada aviso depois que o showNotification original resolve (se rejeitar, o erro sobe). */
+async function anotaAvisos(contexto: BrowserContext) {
+  await expect.poll(() => contexto.serviceWorkers().length, { timeout: 15_000 }).toBeGreaterThan(0);
+  await contexto.serviceWorkers()[0].evaluate(() => {
+    const sw = self as unknown as { registration: ServiceWorkerRegistration; __avisos: Array<string | null> };
+    const original = sw.registration.showNotification.bind(sw.registration);
+    sw.__avisos = [];
+    sw.registration.showNotification = async (titulo: string, opcoes?: NotificationOptions) => {
+      await original(titulo, opcoes);
+      sw.__avisos.push(opcoes?.tag ?? null);
+    };
+  });
+}
+
+/** Espera a lista anotada no service worker chegar à quantidade pedida, sem consultar getNotifications. */
+async function esperaAvisos(contexto: BrowserContext, quantidade: number) {
+  await expect
+    .poll(() => contexto.serviceWorkers()[0].evaluate(() => (self as unknown as { __avisos: unknown[] }).__avisos.length), { timeout: 10_000 })
+    .toBe(quantidade);
+}
+
 async function notificacoes(pagina: Page) {
   return pagina.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;
@@ -122,13 +143,17 @@ test('ativa o aparelho, cria atividade com dois avisos e o push chega com tags s
   expect((await leads.json()).leads).toEqual(['30m', '1d']);
 
   const base = { t: 'Dentista E2E', b: 'dia às 14:00', id, occ: '', dia: DIA };
+  await anotaAvisos(contexto);
   await pushDoServico(contexto, pagina, { ...base, ant: '30m' });
-  // O segundo aviso só vai depois que o primeiro apareceu: entregas seguidas via CDP se atropelam sob carga.
-  await expect.poll(async () => (await notificacoes(pagina)).length, { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+  // Causa: consultar getNotifications enquanto o Chrome ainda exibe um aviso faz ele descartar o aviso recém-criado.
+  // Por isso só o service worker é consultado durante a espera; a tela é lida uma vez, no fim.
+  await esperaAvisos(contexto, 1);
   await pushDoServico(contexto, pagina, { ...base, ant: '1d' });
-  await expect.poll(async () => (await notificacoes(pagina)).length, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+  await esperaAvisos(contexto, 2);
+  await pagina.waitForTimeout(150);
   const lista = await notificacoes(pagina);
-  expect(new Set(lista.map((n) => n.tag)).size).toBe(lista.length); // tags diferentes: nenhum aviso substitui o outro
+  expect(lista).toHaveLength(2);
+  expect(new Set(lista.map((n) => n.tag)).size).toBe(2); // tags diferentes: nenhum aviso substitui o outro
   await contexto.close();
 });
 
