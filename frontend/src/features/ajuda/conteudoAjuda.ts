@@ -305,7 +305,8 @@ export const SECOES: readonly Secao[] = [
             pergunta: 'Quero ver os feriados',
             passos: [
               'Os feriados nacionais e os pontos facultativos aparecem sozinhos em todas as visões: Ano, Mês, Semana e Dia.',
-              'Feriado e ponto facultativo se distinguem pelo nome e pela marca: no Mês (no computador) o nome curto aparece no dia; na Semana e no Dia o nome aparece por extenso. No celular, o Mês mostra só o número do dia sublinhado.',
+              'Na página da direita aparece um post-it verde com bandeirinhas para cada feriado: no Dia, no Mês e no Ano, o do dia selecionado; na Semana, um por dia com feriado, com a data. O post-it de feriado só se lê, não se edita e não conta no limite de post-its.',
+              'Feriado e ponto facultativo se distinguem pelo rótulo do post-it e pela marca: no Mês (no computador) o nome curto aparece no dia; na Semana o nome aparece por extenso. No celular, o Mês mostra só o número do dia sublinhado.',
               'Os feriados estaduais seguem o estado da cidade escolhida no Perfil. Feriados municipais não estão incluídos.',
               'Para esconder ou mostrar, abra o menu "Conta" e toque em "Feriados: ligados" ou "Feriados: desligados". A escolha vale só neste aparelho.',
             ],

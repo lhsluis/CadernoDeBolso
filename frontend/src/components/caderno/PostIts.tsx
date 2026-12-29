@@ -2,6 +2,7 @@ import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type P
 import { CORES_PRONTAS } from '../cor/paleta';
 import { contarCaracteres, limitarCaracteres } from '../../lib/textoCaracteres';
 import type { AdesivoPostIt } from '../../api/types';
+import type { PostItFeriado } from '../../features/feriados/postItFeriados';
 import { Dialogo } from './Dialogo';
 import { Adesivo } from './adesivos/Adesivo';
 import { SeletorAdesivo } from './adesivos/SeletorAdesivo';
@@ -31,9 +32,13 @@ export interface PostItsProps {
   onExcluir: (id: string) => void | Promise<void>;
   /** Entrada do modo de adesivos, no cabeçalho (fica fora do caminho do texto). */
   entradaAdesivos?: ReactNode;
+  /** Feriados do período, só leitura: saem antes dos post-its do usuário e não contam no limite. */
+  feriados?: PostItFeriado[];
 }
 
 const LIMITE_TEXTO = 1000;
+/** Papel dos feriados: verde-cinza pastel, fora das cores do usuário e do azul do tempo. */
+const COR_FERIADO = '#cfd9c4';
 export const MAXIMO_ADESIVOS_POSTIT = 3;
 /** Pastéis do caderno para o post-it (índices da paleta principal). */
 const CORES_POST_IT = [5, 3, 6, 8, 4, 2].map((indice) => CORES_PRONTAS[indice]);
@@ -76,7 +81,7 @@ function posicaoInicial(indice: number, largura: number, altura: number): [numbe
  * adesivos: arrastar (mouse ou toque), setas do teclado ou botões. Se a ação falhar (por exemplo,
  * limite de post-its), a mensagem aparece no papel e ele continua aberto.
  */
-export function PostIts({ notas, onCriar, onEditar, onExcluir, entradaAdesivos }: PostItsProps) {
+export function PostIts({ notas, onCriar, onEditar, onExcluir, entradaAdesivos, feriados = [] }: PostItsProps) {
   const idBase = useId();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -208,10 +213,33 @@ export function PostIts({ notas, onCriar, onEditar, onExcluir, entradaAdesivos }
         </div>
       </header>
 
-      {notas.length === 0 ? (
+      {notas.length === 0 && feriados.length === 0 ? (
         <p className="postits__vazio">Nenhum post-it por aqui ainda.</p>
       ) : (
         <ul className="postits__lista">
+          {feriados.map((feriado) => (
+            <li key={feriado.id}>
+              <div
+                className="postit postit-feriado"
+                role="group"
+                style={{ '--cor-postit': COR_FERIADO, '--giro': '0.8deg' } as CSSProperties}
+                aria-label={`${feriado.rotulo}${feriado.data ? `, ${feriado.data}` : ''}: ${feriado.nomes.join('; ')}`}
+              >
+                <svg className="postit-feriado__bandeirinhas" viewBox="0 0 64 12" aria-hidden="true" focusable="false">
+                  <path d="M2 2 H62" className="postit-feriado__fio" />
+                  <path d="M6 2 L12 2 L9 9 Z M38 2 L44 2 L41 9 Z" className="postit-feriado__bandeira postit-feriado__bandeira--a" />
+                  <path d="M22 2 L28 2 L25 9 Z M54 2 L60 2 L57 9 Z" className="postit-feriado__bandeira postit-feriado__bandeira--b" />
+                </svg>
+                <p className="postit-feriado__rotulo">{feriado.rotulo}</p>
+                {feriado.data && <p className="postit-feriado__data">{feriado.data}</p>}
+                <ul className="postit-feriado__nomes">
+                  {feriado.nomes.map((nome, i) => (
+                    <li key={`${nome}-${i}`}>{nome}</li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))}
           {notas.map((nota, indice) => (
             <li key={nota.id}>
               <button

@@ -133,6 +133,7 @@ Status em 2026-12-29:
 - [x] Adesivos arrastados entre a página esquerda e a direita
 - [x] Caderno com o celular deitado (semana em sete colunas, cabeçalho compacto)
 - [x] Impressão em PDF
+- [x] Feriado como post-it na página direita e fita crepe em todos os post-its
 
 ## Depois da v1 · planejada
 

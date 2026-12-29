@@ -184,7 +184,8 @@ export function CadernoPage() {
   const notasLista: Nota[] = notasBrutas ?? [];
   const postIts = visao === 'semana' ? notasDaSemana(notasLista, segunda) : notasDoDia(notasLista, data);
 
-  const [metadeEsq, metadeDir] = metadesDaSemana(semanaDe(civil, inicio));
+  const semanaInteira = semanaDe(civil, inicio);
+  const [metadeEsq, metadeDir] = metadesDaSemana(semanaInteira);
   const chaveHoje = hoje;
   const hojeDesabilitado = data === hoje;
   const feitas = itensDoDia.filter((item) => item.feita).length;
@@ -510,7 +511,6 @@ export function CadernoPage() {
         onAbrirDetalhe={abrirDetalhe}
         minutoFoco={minutoFoco}
         minutoAtual={minutoAtual}
-        feriados={feriadosPorDia[data]}
       />
     );
   }
@@ -535,6 +535,7 @@ export function CadernoPage() {
       apenasSemHora={visao === 'dia'}
       itensDoDia={itensDoDia}
       diasDaSemana={metadeDir}
+      semanaInteira={semanaInteira}
       itensDaSemana={porDiaEsq}
       feriados={feriadosPorDia}
       chaveSelecionada={data}

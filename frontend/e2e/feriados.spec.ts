@@ -22,9 +22,10 @@ test.describe('feriados nas visões', () => {
       await pagina.goto(`/?visao=${caso.visao}&data=${caso.data}`);
       if (caso.rotulo) {
         await expect(pagina.getByRole('button', { name: caso.rotulo }).first()).toBeAttached();
-      } else {
-        await expect(pagina.locator('.dia-feriado')).toContainText('Dia Nacional de Zumbi');
       }
+      // Post-it de feriado na página da direita: Ano, Mês e Dia mostram o dia selecionado; Semana, o dia com a data.
+      const postIt = caso.visao === 'semana' ? /^Feriado, Sex, 20 de novembro: Dia Nacional de Zumbi/ : /^Feriado: Dia Nacional de Zumbi/;
+      await expect(pagina.getByRole('group', { name: postIt })).toBeVisible();
       // A ilustração do cabeçalho carrega depois da página: espera a imagem antes da captura.
       await pagina.waitForFunction(() => Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0));
       await capturar(pagina, `feriados-${caso.visao}-${info.project.name}.png`);
@@ -41,16 +42,17 @@ test.describe('feriados nas visões', () => {
   test('ligar e desligar pelo menu Conta', async ({ pagina }, info) => {
     await ajustarJanela(pagina, info);
     await pagina.goto('/?visao=dia&data=2026-04-21');
-    await expect(pagina.locator('.dia-feriado')).toContainText('Tiradentes');
+    const postItTiradentes = pagina.getByRole('group', { name: /^Feriado: Tiradentes/ });
+    await expect(postItTiradentes).toBeVisible();
     await pagina.getByRole('button', { name: 'Conta' }).click();
     await pagina.getByRole('button', { name: /Feriados: ligados/ }).click();
-    await expect(pagina.locator('.dia-feriado')).toHaveCount(0);
+    await expect(postItTiradentes).toHaveCount(0);
     // Continua desligado depois de recarregar (guardado no aparelho).
     await pagina.reload();
-    await expect(pagina.locator('.dia-feriado')).toHaveCount(0);
+    await expect(postItTiradentes).toHaveCount(0);
     await pagina.getByRole('button', { name: 'Conta' }).click();
     await pagina.getByRole('button', { name: /Feriados: desligados/ }).click();
-    await expect(pagina.locator('.dia-feriado')).toContainText('Tiradentes');
+    await expect(postItTiradentes).toBeVisible();
   });
 
   test('o mês não muda a altura da grade com o feriado ligado ou desligado', async ({ pagina }, info) => {
@@ -70,6 +72,41 @@ test.describe('feriados nas visões', () => {
   });
 });
 
+
+test.describe('post-it de feriado na página da direita', () => {
+  test('Semana: feriado da metade esquerda (segunda 7 de setembro) aparece na direita', async ({ pagina }, info) => {
+    await ajustarJanela(pagina, info);
+    await pagina.goto('/?visao=semana&data=2026-09-07');
+    await expect(pagina.locator('.pagina-direita--semana').getByRole('group', { name: /^Feriado, Seg, 7 de setembro: Independência do Brasil/ })).toBeVisible();
+  });
+
+  test('ponto facultativo: rótulo "Ponto facultativo" e nome sem o tipo entre parênteses', async ({ pagina }, info) => {
+    await ajustarJanela(pagina, info);
+    await pagina.goto('/?visao=dia&data=2026-02-16');
+    const post = pagina.getByRole('group', { name: /^Ponto facultativo: Carnaval$/ });
+    await expect(post).toBeVisible();
+    await expect(post).not.toContainText('(ponto facultativo)');
+  });
+
+  test('desligado: o post-it some junto com o feriado', async ({ pagina }, info) => {
+    await ajustarJanela(pagina, info);
+    await pagina.goto('/?visao=semana&data=2026-09-07');
+    await pagina.getByRole('button', { name: 'Conta' }).click();
+    await pagina.getByRole('button', { name: /Feriados: ligados/ }).click();
+    await pagina.keyboard.press('Escape');
+    await expect(pagina.getByRole('group', { name: /Independência do Brasil/ })).toHaveCount(0);
+  });
+
+  test('o post-it de feriado não é botão nem abre editor', async ({ pagina }, info) => {
+    await ajustarJanela(pagina, info);
+    await pagina.goto('/?visao=dia&data=2026-04-21');
+    const post = pagina.getByRole('group', { name: /^Feriado: Tiradentes/ });
+    await expect(post).toBeVisible();
+    await expect(pagina.getByRole('button', { name: /Tiradentes/ })).toHaveCount(0);
+    await post.click();
+    await expect(pagina.getByRole('dialog')).toHaveCount(0);
+  });
+});
 
 test.describe('feriado não sai da célula do mês', () => {
   test('nome do feriado fica dentro da célula (dias 15 e 20 de novembro)', async ({ pagina }, info) => {

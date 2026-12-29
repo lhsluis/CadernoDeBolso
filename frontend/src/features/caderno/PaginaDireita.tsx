@@ -7,6 +7,7 @@ import { SemanaColunas } from '../../components/caderno/SemanaColunas';
 import type { ItensPorDia } from '../../components/caderno/tipos';
 import type { DiaCalendario } from '../../lib/calendario';
 import type { ItemDia } from './periodos';
+import { postItFeriado, type PostItFeriado } from '../feriados/postItFeriados';
 import { IlustracaoEstacao } from '../../components/caderno/IlustracaoEstacao';
 import type { Estacao } from '../../lib/calendario';
 
@@ -21,6 +22,8 @@ export interface PaginaDireitaProps {
   itensDoDia: ItemDia[];
   /** Metade da semana que fica nesta página. */
   diasDaSemana: DiaCalendario[];
+  /** Os sete dias da semana (as duas metades): o post-it de feriado da Semana sai de todos. */
+  semanaInteira?: DiaCalendario[];
   itensDaSemana: ItensPorDia<ItemDia>;
   /** Feriados por dia (vazio quando desligados). */
   feriados?: Record<string, Feriado[]>;
@@ -50,9 +53,23 @@ export interface PaginaDireitaProps {
   onTentarDia: () => void;
 }
 
+/** Post-its de feriado do período: na Semana, um por dia com feriado (com a data); no dia, mês e ano, o dia selecionado. */
+function feriadosDoPeriodo(props: PaginaDireitaProps): PostItFeriado[] {
+  const { feriados = {}, semana, semanaInteira = [], chaveSelecionada } = props;
+  if (semana) {
+    return semanaInteira.flatMap((dia) => {
+      const post = postItFeriado(dia.chave, feriados[dia.chave] ?? [], true);
+      return post ? [post] : [];
+    });
+  }
+  const post = postItFeriado(chaveSelecionada, feriados[chaveSelecionada] ?? [], false);
+  return post ? [post] : [];
+}
+
 /** Página da direita. No dia, no mês e no ano: lista do dia, post-its do dia e o tempo. Na semana: a outra metade e post-its da semana. */
 export function PaginaDireita(props: PaginaDireitaProps) {
   const { semana, titulo, contagem } = props;
+  const postItsFeriado = feriadosDoPeriodo(props);
   if (semana) {
     return (
       <div className="pagina-direita pagina-direita--semana">
@@ -77,7 +94,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
           onEscolherDia={props.onEscolherDia}
           onMover={props.onMoverNaSemana}
         />
-        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} />
+        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} feriados={postItsFeriado} />
         {/* Área da página direita para os adesivos soltos: uma caixa real mesmo onde a página some na grade (deitado). */}
         <span className="pagina-direita__area" data-soltos-regiao="pagina-direita" aria-hidden="true" />
       </div>
@@ -132,7 +149,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
       )}
 
       <div className="pagina-direita__extras" style={{ '--i': 1 } as CSSProperties}>
-        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} />
+        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} feriados={postItsFeriado} />
         {props.tempo}
       </div>
     </div>
