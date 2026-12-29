@@ -14,7 +14,7 @@ Status em 2026-12-29:
 - Fase 6 em andamento: publicado no GitHub, com README com imagens, instalação com Docker testada em cópia limpa e testes automáticos passando; faltam o domínio e o deploy no Synology real.
 - Fase 7 concluída: lembretes por push, sino de notificações, feriados, adesivos soltos na página e impressão em PDF.
 - "Depois da v1" segue planejado.
-- Testes de hoje: 336 do servidor e 286 do site, todos passando.
+- Testes de hoje: 336 do servidor, 298 do site e 207 no navegador, todos passando.
 
 ## Decisões vigentes
 
