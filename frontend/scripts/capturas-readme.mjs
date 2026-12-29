@@ -25,6 +25,16 @@ const NOME = 'Ana';
 const SENHA = 'Caderno#Exemplo2027';
 const IP = '203.0.113.90';
 const CIDADE = { name: 'Cidade Exemplo', region: 'Estado Exemplo', country: 'Brasil' };
+const ADESIVOS = [
+  ['mes', 'cabecalho', '🌻', 0.86, 0.12, 'grande', -10],
+  ['mes', 'mes-grade', '🌙', 0.2, 0.3, 'medio', 8],
+  ['mes', 'mes-grade', '⭐', 0.6, 0.62, 'grande', -6],
+  ['mes', 'postits', '🍀', 0.78, 0.5, 'medio', 12],
+  ['mes', 'mes-grade', '🎈', 0.12, 0.82, 'pequeno', -4],
+  ['semana', 'semana-dia-1', '🌳', 0.5, 0.3, 'grande', 6],
+  ['semana', 'semana-dia-3', '📚', 0.45, 0.4, 'medio', -8],
+  ['semana', 'semana-dia-5', '☕', 0.5, 0.35, 'medio', 10],
+];
 const CORES = ['#b5d3e0', '#f2de9b', '#e9b8c4', '#c9b8e6', '#b8d8c2', '#f5c9a6'];
 const PYTHON = process.env.CAPTURAS_PYTHON
   ?? [path.join(BACKEND, '.venv', 'Scripts', 'python.exe'), path.join(BACKEND, '.venv', 'bin', 'python')].find((p) => fs.existsSync(p))
@@ -194,7 +204,30 @@ async function main() {
       const r = await api.post('/api/v1/notes', { data: { scope: 'day', date: dia, text: texto, color: cor }, headers: { 'X-CSRFToken': csrf2.csrf_token } });
       if (!r.ok()) throw new Error(`post-it: ${r.status()} ${await r.text()}`);
     }
+    // Consulta com lembrete de 10 minutos: o sino mostra o aviso quando o agendador roda depois do horário.
+    const consulta = await api.post('/api/v1/activities', {
+      data: { title: 'Reunião com a equipe', note: '', date: DATA, end_date: null, start_time: '08:30', end_time: '09:30', category_id: null, color: '#a9c5a0', recurrence: null },
+      headers: { 'X-CSRFToken': csrf2.csrf_token },
+    });
+    if (!consulta.ok()) throw new Error(`atividade com lembrete: ${consulta.status()} ${await consulta.text()}`);
+    const { id: idConsulta } = await consulta.json();
+    const lembrete = await api.put(`/api/v1/push/activities/${idConsulta}/reminders`, {
+      data: { leads: ['10m'], timezone: 'America/Sao_Paulo' },
+      headers: { 'X-CSRFToken': csrf2.csrf_token },
+    });
+    if (!lembrete.ok()) throw new Error(`lembrete: ${lembrete.status()} ${await lembrete.text()}`);
+
+    // Adesivos soltos (dados fictícios): alguns no mês e alguns na semana, em blocos diferentes da página.
+    for (const [tipo, regiao, emoji, x, y, tamanho, giro] of ADESIVOS) {
+      const r = await api.post('/api/v1/page-stickers', {
+        data: { tipo, data: DATA, emoji, regiao, x, y, tamanho, giro },
+        headers: { 'X-CSRFToken': csrf2.csrf_token },
+      });
+      if (!r.ok()) throw new Error(`adesivo: ${r.status()} ${await r.text()}`);
+    }
     await api.dispose();
+    // Uma volta do agendador, com o horário depois do aviso (08:25 no horário de Brasília).
+    await cli(ambiente, ['lembretes', 'processar', '--agora', '2027-04-15T11:25:00+00:00']);
 
     navegador = await chromium.launch({ channel: 'chrome' });
     const cabecalhos = { 'X-Forwarded-For': IP };
@@ -248,6 +281,25 @@ async function main() {
       await pagina.getByRole('heading', { name: 'Caderno de Bolso', exact: true }).waitFor();
       await capturar(pagina, visao, arquivo);
     }
+    // Adesivos soltos com o modo ligado (barra de ferramentas e adesivos selecionáveis).
+    await pagina.goto(`/?visao=semana&data=${DATA}`);
+    await pagina.getByRole('heading', { name: 'Caderno de Bolso', exact: true }).waitFor();
+    await pagina.getByRole('button', { name: 'Adesivos', exact: true }).click();
+    await pagina.waitForTimeout(400);
+    await capturar(pagina, 'adesivos', 'adesivos.webp');
+
+    // Sino com o aviso do lembrete aberto.
+    await pagina.goto(`/?visao=mes&data=${DATA}`);
+    await pagina.getByRole('heading', { name: 'Caderno de Bolso', exact: true }).waitFor();
+    await pagina.locator('.sino__botao').click();
+    await pagina.locator('.sino__painel').waitFor();
+    await capturar(pagina, 'sino', 'sino.webp');
+
+    // Folha de impressão (prévia; a impressão real sai pelo navegador).
+    await pagina.goto(`/imprimir?visao=mes&data=${DATA}`);
+    await pagina.getByRole('heading', { name: 'Imprimir', level: 1 }).waitFor();
+    await capturar(pagina, 'impressao', 'impressao.webp');
+
     await pagina.goto('/ajuda');
     await pagina.getByRole('heading', { name: 'Ajuda', level: 1 }).waitFor();
     await capturar(pagina, 'ajuda', 'ajuda.webp', { fullPage: true });

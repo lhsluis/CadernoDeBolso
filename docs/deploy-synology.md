@@ -20,7 +20,7 @@ Tempo: a primeira construção da imagem demora alguns minutos (o NAS compila o 
 ## 1. Preparar a pasta no NAS
 
 1. No **File Station**, crie a pasta `docker/caderno-de-bolso` (caminho: `/volume1/docker/caderno-de-bolso`).
-2. Copie para ela o conteúdo do projeto: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, as pastas `backend`, `frontend`, `deploy` e `scripts`. **Não copie** `CLAUDE.md`, `.claude`, `backend/instance`, `backend/.venv`, `frontend/node_modules` nem nenhum arquivo `.env`.
+2. Copie para ela o conteúdo do projeto: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, as pastas `backend`, `frontend`, `deploy` e `scripts`. **Não copie** as configurações privadas da máquina de desenvolvimento, `backend/instance`, `backend/.venv`, `frontend/node_modules` nem nenhum arquivo `.env`.
 3. Descubra o usuário dono das pastas do Docker. Pelo SSH, rode:
 
    ```

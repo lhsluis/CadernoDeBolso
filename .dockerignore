@@ -7,7 +7,7 @@
 **/*.pem
 **/*.key
 
-# Arquivos privados do assistente e da máquina
+# Arquivos privados da máquina de desenvolvimento
 CLAUDE.md
 .claude
 start.ps1

@@ -168,6 +168,17 @@ export const SECOES: readonly Secao[] = [
             rotulos: ['Mover para outro dia', 'Mover', 'Mês', 'Semana'],
           },
           {
+            id: 'sino-avisos',
+            pergunta: 'Quero ver os avisos no sino',
+            passos: [
+              'O sino fica no topo do caderno, ao lado de Conta. Um número vermelho mostra quantos avisos ainda não foram lidos.',
+              'Toque no sino para abrir o painel de Notificações. Os avisos aparecem agrupados por dia, do mais novo para o mais antigo.',
+              'Toque num aviso para ir ao dia da atividade. Use "Marcar todas como lidas" para zerar o número, ou "Limpar" para tirar os avisos da lista.',
+              'O sino funciona sem notificação no celular: o aviso aparece aqui quando a hora chega, com o caderno aberto ou depois que você voltar.',
+            ],
+            rotulos: ['Notificações', 'Marcar todas como lidas', 'Limpar'],
+          },
+          {
             id: 'quero-ser-lembrado',
             pergunta: 'Quero ser lembrado de uma atividade',
             passos: [

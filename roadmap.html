@@ -231,14 +231,14 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
 <script type="application/json" id="dados">
 {
   "projeto": "Caderno de Bolso",
-  "atualizado_em": "2026-12-28",
+  "atualizado_em": "2026-12-29",
   "decisoes": [
     "Banco: SQLite em modo WAL, num volume do NAS.",
     "Containers: 1 só. O Flask serve também o site, atrás do proxy HTTPS do DSM.",
     "Nome definitivo: Caderno de Bolso (2026-12-28).",
     "Convite: código XXXX-XXXX-XXXX de uso único; vale 7 dias pela tela e 30 minutos pela linha de comando.",
     "Sessão de 30 dias.",
-    "Domínio: AINDA A DEFINIR (necessário para passkey e deploy)."
+    "Domínio: AINDA A DEFINIR (necessário para passkey, push e deploy)."
   ],
   "fases": [
     {
@@ -255,7 +255,7 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
           "status": "feito"
         },
         {
-          "texto": "ROADMAP.md e roadmap.html, painel de evolução autocontido, no modelo de outro projeto",
+          "texto": "ROADMAP.md e roadmap.html, painel de evolução autocontido,",
           "status": "feito"
         },
         {
@@ -561,16 +561,20 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
           "status": "feito"
         },
         {
-          "texto": "README com imagens e instalação testada com Docker",
-          "status": "andamento"
+          "texto": "README com imagens e licença",
+          "status": "feito"
+        },
+        {
+          "texto": "Instalação com Docker testada em cópia limpa",
+          "status": "feito"
         },
         {
           "texto": "Publicação no GitHub",
-          "status": "andamento"
+          "status": "feito"
         },
         {
-          "texto": "CI com testes e checagem de segredos: arquivos criados, ainda não executados no GitHub",
-          "status": "andamento"
+          "texto": "Testes automáticos do GitHub passando (testes e checagem de segredos)",
+          "status": "feito"
         },
         {
           "texto": "Definir o domínio",
@@ -583,32 +587,43 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
       ]
     },
     {
+      "id": "7",
+      "nome": "Recursos novos",
+      "status": "concluida",
+      "itens": [
+        {
+          "texto": "Lembretes por push (campo Lembrar, envio pelo navegador com VAPID, agendador único com trava no banco)",
+          "status": "feito"
+        },
+        {
+          "texto": "Sino de notificações dos lembretes (funciona sem push; contador, painel agrupado, marcar como lida, offline só leitura)",
+          "status": "feito"
+        },
+        {
+          "texto": "Feriados",
+          "status": "feito"
+        },
+        {
+          "texto": "Adesivos soltos na página",
+          "status": "feito"
+        },
+        {
+          "texto": "Impressão em PDF",
+          "status": "feito"
+        }
+      ]
+    },
+    {
       "id": "depois",
       "nome": "Depois da v1",
       "status": "planejada",
       "itens": [
-        {
-          "texto": "Lembretes por push",
-          "status": "pendente"
-        },
-        {
-          "texto": "Feriados",
-          "status": "pendente"
-        },
-        {
-          "texto": "Adesivos soltos na página",
-          "status": "pendente"
-        },
         {
           "texto": "Capa abrindo ao entrar",
           "status": "pendente"
         },
         {
           "texto": "Arrastar atividades por toque",
-          "status": "pendente"
-        },
-        {
-          "texto": "Impressão em PDF",
           "status": "pendente"
         },
         {
@@ -730,6 +745,34 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
     {
       "data": "2026-12-28",
       "texto": "Testes de hoje: 210 do servidor e 199 do site, todos passando"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Publicação no GitHub, com README com imagens, instalação com Docker testada em cópia limpa e testes automáticos passando"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Feriados e impressão em PDF prontos"
+    },
+    {
+      "data": "2026-12-28",
+      "texto": "Adesivos soltos na página: colar, mover e girar em qualquer visão"
+    },
+    {
+      "data": "2026-12-29",
+      "texto": "Lembretes por push e sino de notificações"
+    },
+    {
+      "data": "2026-12-29",
+      "texto": "Proteção na troca de conta: a leitura guardada não aparece para outra conta, e sair apaga a cópia"
+    },
+    {
+      "data": "2026-12-29",
+      "texto": "Documentação: README atualizado, imagens com sino e adesivos, e Ajuda com as novidades"
+    },
+    {
+      "data": "2026-12-29",
+      "texto": "Testes de hoje: 336 do servidor e 286 do site, todos passando"
     }
   ]
 }

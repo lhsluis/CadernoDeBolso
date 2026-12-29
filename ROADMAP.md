@@ -4,16 +4,17 @@
 
 Legenda: `[x]` feito · `[ ]` pendente · *(em andamento)* · *(bloqueado)*
 
-Status em 2026-12-28:
+Status em 2026-12-29:
 - Fase 0 concluída: base do projeto, licença e start.ps1 para rodar no seu computador.
 - Fase 1 concluída: entrada, cadastro com convite, perfil, convites do administrador, redefinição de senha pelo administrador e acesso pelos outros aparelhos da rede local. Testado de ponta a ponta com o servidor real, no computador e no celular.
 - Fase 2 concluída: visual aprovado por você, componentes, cores, ilustrações, paisagens que mudam por estação e capa de caderno fechado na entrada. Telas conferidas em 375, 768, 1366 e 1920 px.
 - Fase 3 concluída: atividades, categorias, mês, dia, detalhe, post-its, adesivos, previsão do tempo com dicas e aviso para testar, tudo ligado ao banco real.
 - Fase 4 em andamento: semana, ano, repetição, arrastar, busca prontos; falta o seu teste nas telas reais.
 - Fase 5 em andamento: instalação como app, leitura offline e página de Ajuda prontas (testadas no computador, com simulação); faltam o teste no celular real e o teste da passkey em aparelho real.
-- Fase 6 em andamento: Docker, guia de deploy e backup com restauração testada prontos; faltam o README com imagens, a publicação no GitHub, o CI, o domínio e o deploy no Synology real.
+- Fase 6 em andamento: publicado no GitHub, com README com imagens, instalação com Docker testada em cópia limpa e testes automáticos passando; faltam o domínio e o deploy no Synology real.
+- Fase 7 concluída: lembretes por push, sino de notificações, feriados, adesivos soltos na página e impressão em PDF.
 - "Depois da v1" segue planejado.
-- Testes de hoje: 210 do servidor e 199 do site, todos passando. O teste de navegador completo ainda vai rodar no fim.
+- Testes de hoje: 336 do servidor e 286 do site, todos passando. O teste de navegador completo ainda vai rodar no fim.
 
 ## Decisões vigentes
 
@@ -22,13 +23,13 @@ Status em 2026-12-28:
 - Nome definitivo: Caderno de Bolso (2026-12-28).
 - Convite: código XXXX-XXXX-XXXX de uso único; vale 7 dias pela tela e 30 minutos pela linha de comando.
 - Sessão de 30 dias.
-- Domínio: AINDA A DEFINIR (necessário para passkey e deploy).
+- Domínio: AINDA A DEFINIR (necessário para passkey, push e deploy).
 
 ## Fase 0 · Fundação · concluída
 
 - [x] Git iniciado no repositório
 - [x] Arquivos de repositório: .gitignore, .gitattributes e .editorconfig
-- [x] ROADMAP.md e roadmap.html, painel de evolução autocontido, no modelo de outro projeto
+- [x] ROADMAP.md e roadmap.html, painel de evolução autocontido,
 - [x] README.md com o estado atual do projeto
 - [x] Esqueleto do backend: Flask, SQLAlchemy, Alembic e Pydantic, com camadas routes, services e domain
 - [x] Esqueleto do frontend: React, Vite e TypeScript, com CSS próprio
@@ -112,20 +113,24 @@ Status em 2026-12-28:
 - [x] Guia de deploy
 - [x] Migrações do banco protegidas contra perda de dados, com testes
 - [x] Backup diário com restauração testada, inclusive com o banco corrompido
-- [ ] README com imagens e instalação testada com Docker *(em andamento)*
-- [ ] Publicação no GitHub *(em andamento)*
-- [ ] CI com testes e checagem de segredos: arquivos criados, ainda não executados no GitHub *(em andamento)*
+- [x] README com imagens e licença
+- [x] Instalação com Docker testada em cópia limpa
+- [x] Publicação no GitHub
+- [x] Testes automáticos do GitHub passando (testes e checagem de segredos)
 - [ ] Definir o domínio
 - [ ] Deploy no Synology real, com backup agendado
 
-## Depois da v1 · planejada
+## Fase 7 · Recursos novos · concluída
 
 - [x] Lembretes por push (campo Lembrar, envio pelo navegador com VAPID, agendador único com trava no banco)
 - [x] Sino de notificações dos lembretes (funciona sem push; contador, painel agrupado, marcar como lida, offline só leitura)
-- [ ] Feriados
-- [ ] Adesivos soltos na página
+- [x] Feriados
+- [x] Adesivos soltos na página
+- [x] Impressão em PDF
+
+## Depois da v1 · planejada
+
 - [ ] Capa abrindo ao entrar
 - [ ] Arrastar atividades por toque
-- [ ] Impressão em PDF
 - [ ] Caderno compartilhado
 - [ ] Google Agenda

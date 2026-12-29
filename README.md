@@ -23,16 +23,28 @@ Resumo em inglês no fim deste arquivo.
   <img src="docs/imagens/celular-dia.webp" alt="Visão do dia no celular" width="30%">
 </p>
 
+<p align="center">
+  <img src="docs/imagens/adesivos.webp" alt="Semana com adesivos colados nas colunas, no modo de adesivos" width="49%">
+  <img src="docs/imagens/sino.webp" alt="Painel de notificações aberto, com um lembrete" width="49%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/impressao.webp" alt="Prévia da folha de impressão do mês, com o botão de salvar em PDF" width="60%">
+</p>
+
 ## Recursos
 
 - **Ano, mês, semana e dia** em um só caderno.
 - **Atividades** com cor, horário, observação e repetição (diária, semanal ou mensal). Você pode alterar ou cancelar só uma ocorrência.
 - **Categorias e cores** próprias de cada pessoa.
 - **Post-its e adesivos** nos dias, para anotar o que não cabe numa atividade.
-- **Adesivos soltos** colados em qualquer lugar da página (dia, semana, mês ou ano), com modo de edição próprio: arrastar, girar, tamanho e desfazer.
+- **Adesivos soltos**: cole emojis em qualquer lugar da página (dia, semana, mês ou ano), como num caderno de papel. Até 20 por página. Toque em "Adesivos" no cabeçalho dos post-its para mexer: arraste, gire, troque o tamanho e desfaça. Fora do modo, eles não atrapalham nada.
 - **Previsão do tempo** pela cidade escolhida (opcional, veja [Privacidade](#privacidade)).
-- **Lembretes e sino de notificações**: campo "Lembrar" na atividade (na hora, antes, ou no dia) e um sino no topo com os avisos que já chegaram. Funciona sem push.
-- **Lembretes por push** (opcional): avisos no celular ou computador, mesmo com o caderno fechado. Precisa de HTTPS.
+- **Lembretes**: no campo "Lembrar" da atividade, escolha até dois avisos: na hora, 10 minutos, 30 minutos, 1 hora ou 1 dia antes. Atividade sem horário também pode lembrar no dia, às 8h ou na véspera, às 20h.
+- **Sino de avisos**: no topo do caderno, o sino reúne os lembretes que já chegaram. O número mostra quantos você ainda não leu. Funciona sem push, com o caderno aberto.
+- **Lembretes por push** (opcional): o aviso chega no celular ou no computador, mesmo com o caderno fechado. Precisa de HTTPS. No iPhone, só com o caderno instalado na Tela de Início (iOS 16.4 ou mais novo).
+- **Feriados e pontos facultativos**: nacionais, Carnaval, Quarta-feira de Cinzas, Corpus Christi e feriados estaduais de data fixa, só dos estados com lei confirmada. São calculados no próprio app. Ligue ou desligue no menu Conta.
+- **Impressão em PDF**: no menu Conta, escolha Imprimir. Dá para imprimir o Mês, a Semana, o Dia ou o Ano, com ou sem observações e post-its, ou em branco para preencher à mão. O PDF é feito pelo próprio navegador (Salvar como PDF); os adesivos soltos não entram na folha.
 - **Contas por convite**: um administrador gera o convite; ninguém se cadastra sozinho.
 - **Administradores** para gerenciar convites e promover outras contas.
 - **Segurança da conta**: verificação em duas etapas (2FA) opcional, passkeys (login sem senha), troca de senha obrigatória quando alguém redefine a sua.
@@ -190,6 +202,21 @@ Limites conhecidos: no iPhone só funciona com o caderno instalado na Tela de In
 
 ## Atualizar, backup e restauração
 
+### Quem já instalou a primeira versão
+
+As novidades trazem duas migrações do banco (adesivos soltos e lembretes por push). O app as aplica sozinho na subida, mas faça um backup antes, por precaução:
+
+```
+docker compose exec app python /app/backend/backup_db.py /data/banco/app.db /data/backups/antes-da-atualizacao --keep 7
+git pull
+docker compose up -d --build
+docker compose logs app
+```
+
+Na subida, o app também guarda uma cópia do banco em `dados/backups/antes-de-subir`. Se o log mostrar erro de migração, o container não sobe: a cópia de antes está lá, e o passo de restauração abaixo a traz de volta.
+
+Para ativar os lembretes por push, falta só o contato do servidor no `.env` (veja [Lembretes por push](#lembretes-por-push)). Sem isso, o campo "Lembrar" e o sino continuam funcionando, só sem aviso no celular ou computador.
+
 ### Atualizar
 
 Antes de cada subida, o app faz uma cópia de segurança do banco e só depois aplica as migrações (pasta `antes-de-subir` dentro dos backups). Para atualizar:
@@ -281,6 +308,8 @@ Para ter um convite e um administrador no desenvolvimento, use a CLI com o ambie
 - Ponta a ponta (navegador): o projeto usa o Google Chrome instalado no seu computador (canal `chrome` do Playwright). Instale-o, depois rode `npm run e2e` dentro de `frontend/`.
 
 ## Privacidade
+
+Só dois tipos de envio saem do servidor: a cidade para a previsão do tempo (Open-Meteo) e os avisos de push para os serviços de push do navegador. Nenhum outro serviço recebe dados do caderno.
 
 - **Os dados ficam no servidor de quem hospeda.** Quem hospeda é responsável pelo servidor, pelos backups e pelo acesso.
 - **Só a cidade vai para fora.** Se você usar a previsão do tempo, o app envia a cidade escolhida ao serviço [Open-Meteo](https://open-meteo.com). Para não enviar nada, use `WEATHER_ENABLED=false`.
