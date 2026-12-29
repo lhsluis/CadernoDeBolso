@@ -11,7 +11,8 @@ if (process.env.E2E_PUSH === undefined) process.env.E2E_PUSH = '1';
 export default defineConfig({
   testDir: './e2e',
   // Capturas ficam fora da suíte padrão: só rodam com --project=capturas.
-  testIgnore: /capturas\.spec\.ts/,
+  // Capturas ficam fora de qualquer execução normal (npm run e2e): só rodam quando o comando pede o projeto "capturas".
+  testIgnore: process.argv.some((a) => a.includes('capturas')) ? [] : /capturas\.spec\.ts/,
   globalSetup: './e2e/global-setup.ts',
   globalTeardown: './e2e/global-teardown.ts',
   workers: 3,
@@ -44,7 +45,6 @@ export default defineConfig({
     {
       name: 'computador',
       testMatch: /roteiro\.spec\.ts/,
-      testIgnore: /capturas\.spec\.ts/,
       use: {
         viewport: { width: 1440, height: 900 },
       },
@@ -52,7 +52,6 @@ export default defineConfig({
     {
       name: 'caderno',
       testMatch: /(caderno|adesivos|cenas)\.spec\.ts/,
-      testIgnore: /capturas\.spec\.ts/,
       use: {
         viewport: { width: 1366, height: 768 },
         extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.30' },
@@ -62,6 +61,11 @@ export default defineConfig({
       name: 'impressao',
       testMatch: /impressao\.spec\.ts/,
       use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.60' } },
+    },
+    {
+      name: 'visoes-320',
+      testMatch: /visoes-320\.spec\.ts/,
+      use: { viewport: { width: 320, height: 640 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.70' } },
     },
     {
       name: 'feriados',
@@ -77,7 +81,6 @@ export default defineConfig({
       // Capturas das quatro larguras: fora da suíte padrão (npm run capturas).
       name: 'capturas',
       testMatch: /capturas\.spec\.ts/,
-      testIgnore: [],
       use: { viewport: { width: 1366, height: 768 } },
     },
     {
@@ -145,7 +148,6 @@ export default defineConfig({
     {
       name: 'celular',
       testMatch: /celular\.spec\.ts/,
-      testIgnore: /capturas\.spec\.ts/,
       use: { viewport: { width: 375, height: 812 } },
     },
   ],

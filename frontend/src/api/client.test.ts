@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCsrfToken, getJson, sendJson, setUnauthorizedHandler } from './client';
+import { notificacoesApi } from './notificacoes';
+import { adesivosSoltosApi } from './adesivosSoltos';
 import { ApiError } from './client';
 import { apagarLeituraOffline, geracaoSessaoOffline, gravarLeitura, iniciarSessaoOffline, reiniciarLeituraOfflineParaTestes, usoOffline, zerarUsoOffline } from '../lib/leituraOffline';
 
@@ -204,4 +206,46 @@ describe('escrita atrasada e sessão trocada', () => {
     // A conta 2 precisa de um token novo, não o da conta 1.
     expect(chamadasCsrf.length).toBe(2);
   });
+});
+
+describe('escritas do sino e dos adesivos soltos seguem a mesma proteção', () => {
+  let fetchOriginal: typeof fetch;
+
+  beforeEach(() => {
+    (globalThis as { window?: unknown }).window = { localStorage: criarStorage() };
+    reiniciarLeituraOfflineParaTestes();
+    clearCsrfToken();
+    fetchOriginal = globalThis.fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = fetchOriginal;
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  for (const [nome, escrever] of [
+    ['marcar lida no sino', () => notificacoesApi.marcarLida(3)],
+    ['apagar notificação', () => notificacoesApi.apagar(3)],
+    ['colar adesivo solto', () => adesivosSoltosApi.criar({ tipo: 'emoji', data: '2027-01-01', emoji: '⭐', regiao: 'pagina', x: 0.5, y: 0.5, tamanho: 'medio' } as never)],
+  ] as const) {
+    it(`${nome}: pedido que ainda espera o token CSRF não sai com a conta nova`, async () => {
+      iniciarSessaoOffline(1);
+      const chamadas: string[] = [];
+      let liberarCsrf: () => void = () => undefined;
+      globalThis.fetch = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+        const caminho = String(url);
+        chamadas.push(`${init?.method ?? 'GET'} ${caminho}`);
+        if (caminho.endsWith('/auth/csrf')) {
+          return new Promise<Response>((resolver) => (liberarCsrf = () => resolver(new Response(JSON.stringify({ csrf_token: 't' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))));
+        }
+        return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }) as unknown as typeof fetch;
+      const pedido = escrever().then(() => 'ok', (erro: ApiError) => erro.code);
+      await new Promise((r) => setTimeout(r, 0));
+      iniciarSessaoOffline(2); // a conta 2 entra enquanto o pedido espera o token
+      liberarCsrf();
+      expect(await pedido).toBe('SESSAO_TROCADA');
+      expect(chamadas.some((c) => c.startsWith('POST') || c.startsWith('PUT') || c.startsWith('PATCH') || c.startsWith('DELETE'))).toBe(false);
+    });
+  }
 });

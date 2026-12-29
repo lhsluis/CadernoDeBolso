@@ -263,6 +263,25 @@
     padding: 0 var(--espaco-4);
   }
 
+  /* Telas estreitas (320 px): os quatro botões encolhem dentro do grupo, sem passar por baixo do botão "+".
+     O alvo continua com 44 px de altura. */
+  .visoes__grupo {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .visoes__botao {
+    min-width: 0;
+    padding: 0 var(--espaco-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .visoes__adicionar {
+    flex-shrink: 0;
+  }
+
   .visoes__adicionar {
     width: 48px;
     height: 48px;
@@ -2119,5 +2138,20 @@
 @media (max-width: 600px) {
   .grade__feriado {
     display: none;
+  }
+}
+
+/* 320 px: texto um pouco menor nos botões de visão para caber "Semana" e "Dia" sem cortar. */
+@media (max-width: 360px) {
+  .visoes {
+    gap: var(--espaco-1);
+    padding-left: calc(var(--espaco-2) + env(safe-area-inset-left));
+    padding-right: calc(var(--espaco-2) + env(safe-area-inset-right));
+  }
+
+  .visoes__botao {
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    padding: 0 2px;
   }
 }

@@ -41,6 +41,11 @@ export function caminhoGuardavel(caminho: string): boolean {
   return caminho.startsWith('/activities?') || caminho.startsWith('/notes?') || caminho.startsWith('/page-stickers?');
 }
 
+/** Conta dona desta aba (null sem sessão). Usada por outros caches offline (ex.: sino) para conferir o dono. */
+export function usuarioSessaoOffline(): number | null {
+  return usuarioAtual;
+}
+
 /** Geração atual da sessão. Guarde o valor antes de uma leitura e passe-o à gravação. */
 export function geracaoSessaoOffline(): number {
   return geracao;

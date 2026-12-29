@@ -1,8 +1,9 @@
 // Última lista do sino guardada no aparelho, só para leitura sem conexão.
-// Regras: a lista tem o dono (usuarioId); outra conta não lê; uma resposta que chega depois de sair da conta
-// (ou de trocar de conta) não é gravada. Mecanismo simples de propósito: a geração da sessão sobe a cada
-// abrir e a cada sair, e quem grava confere a geração que tinha quando pediu os dados.
+// Usa a mesma sessão do caderno (lib/leituraOffline.ts): uma só geração e um só dono por aba. Assim a troca de
+// conta feita por outra aba também vale aqui, e uma resposta que chega depois de sair ou de trocar de conta
+// não é gravada.
 import type { ItemNotificacao } from '../../api/notificacoes';
+import { apagarLeituraOffline, geracaoSessaoOffline, iniciarSessaoOffline, usuarioSessaoOffline } from '../../lib/leituraOffline';
 
 export const CHAVE_NOTIFICACOES = 'caderno.notificacoes.v1';
 
@@ -12,20 +13,15 @@ interface Guardado {
   itens: ItemNotificacao[];
 }
 
-let geracao = 0;
-let usuarioAtual: number | null = null;
-
-/** Início de sessão de uma conta (ao carregar o sino com um usuário conhecido). */
+/** Início de sessão de uma conta (ao carregar o sino com um usuário conhecido). Devolve a geração. */
 export function abrirSessaoDeNotificacoes(usuarioId: number): number {
-  if (usuarioAtual !== usuarioId) geracao += 1;
-  usuarioAtual = usuarioId;
-  return geracao;
+  iniciarSessaoOffline(usuarioId);
+  return geracaoSessaoOffline();
 }
 
-/** Saiu da conta: apaga a lista guardada e invalida as respostas que ainda estão a caminho. */
+/** Saiu da conta: apaga as listas guardadas e invalida as respostas que ainda estão a caminho. */
 export function encerrarSessaoDeNotificacoes(): void {
-  geracao += 1;
-  usuarioAtual = null;
+  apagarLeituraOffline();
   try {
     localStorage.removeItem(CHAVE_NOTIFICACOES);
   } catch {
@@ -34,12 +30,12 @@ export function encerrarSessaoDeNotificacoes(): void {
 }
 
 export function geracaoDaSessao(): number {
-  return geracao;
+  return geracaoSessaoOffline();
 }
 
 /** Grava a lista da conta, se a sessão ainda for a mesma em que a resposta foi pedida. Devolve se gravou. */
 export function guardarNotificacoes(usuarioId: number, geracaoDaRequisicao: number, itens: readonly ItemNotificacao[]): boolean {
-  if (geracaoDaRequisicao !== geracao || usuarioAtual !== usuarioId) return false;
+  if (geracaoDaRequisicao !== geracaoSessaoOffline() || usuarioSessaoOffline() !== usuarioId) return false;
   try {
     const dados: Guardado = { usuarioId, guardadoEm: Date.now(), itens: [...itens] };
     localStorage.setItem(CHAVE_NOTIFICACOES, JSON.stringify(dados));

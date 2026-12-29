@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { sincronizarComArmazenamento } from '../../lib/leituraOffline';
 import type { ItemNotificacao } from '../../api/notificacoes';
 import {
   abrirSessaoDeNotificacoes,
@@ -67,5 +68,22 @@ describe('cache do sino por usuário e sessão', () => {
     guardarNotificacoes(1, geracaoDaSessao(), [item(7)]);
     encerrarSessaoDeNotificacoes();
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe('sino usa a mesma sessão do caderno', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    encerrarSessaoDeNotificacoes();
+  });
+
+  it('resposta do sino de outra conta, pedida antes de a aba trocar de conta, não é gravada', () => {
+    abrirSessaoDeNotificacoes(1);
+    const geracaoDaRequisicao = geracaoDaSessao();
+    // Outra aba entrou com a conta 2: o armazenamento agora é dela e esta aba não tem mais a sessão 1.
+    localStorage.setItem('caderno-de-bolso:leitura-offline:v1', JSON.stringify({ usuarioId: 2, itens: {} }));
+    sincronizarComArmazenamento();
+    expect(guardarNotificacoes(1, geracaoDaRequisicao, [item(7)])).toBe(false);
+    expect(lerNotificacoesGuardadas(1)).toBeNull();
   });
 });
