@@ -201,6 +201,7 @@ export type PaginaTipo = 'dia' | 'semana' | 'mes' | 'ano';
 export type RegiaoAdesivo =
   | 'cabecalho'
   | 'cabecalho-direita'
+  | 'pagina-direita'
   | 'horas'
   | 'postits'
   | 'mes-grade'

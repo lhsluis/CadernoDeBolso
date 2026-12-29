@@ -376,7 +376,7 @@ class NoteUpdate(StrictModel):
 
 
 PageTipo = Literal["dia", "semana", "mes", "ano"]
-PageRegiao = Literal["cabecalho", "cabecalho-direita", "horas", "postits", "mes-grade", "ano-mes-0", "ano-mes-1", "ano-mes-2", "ano-mes-3", "ano-mes-4", "ano-mes-5", "ano-mes-6", "ano-mes-7", "ano-mes-8", "ano-mes-9", "ano-mes-10", "ano-mes-11", "semana-dia-0", "semana-dia-1", "semana-dia-2", "semana-dia-3", "semana-dia-4", "semana-dia-5", "semana-dia-6"]
+PageRegiao = Literal["cabecalho", "cabecalho-direita", "pagina-direita", "horas", "postits", "mes-grade", "ano-mes-0", "ano-mes-1", "ano-mes-2", "ano-mes-3", "ano-mes-4", "ano-mes-5", "ano-mes-6", "ano-mes-7", "ano-mes-8", "ano-mes-9", "ano-mes-10", "ano-mes-11", "semana-dia-0", "semana-dia-1", "semana-dia-2", "semana-dia-3", "semana-dia-4", "semana-dia-5", "semana-dia-6"]
 PageTamanho = Literal["pequeno", "medio", "grande"]
 PageFracao = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 PageGiro = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]

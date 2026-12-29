@@ -287,7 +287,7 @@ export const SECOES: readonly Secao[] = [
             pergunta: 'Quero enfeitar a página',
             passos: [
               'No cabeçalho dos post-its, toque em "Adesivos" para ligar o modo. Depois toque em "Colar", escolha um emoji e ele cai num lugar livre da página que você vê, sem cobrir o texto. Vale no dia, na semana, no mês e no ano: cada página tem os seus, até 20.',
-              'Só no modo os adesivos se movem: arraste com o dedo ou o mouse, ou use as setas do teclado. Fora dele, os adesivos ficam atrás do texto e não atrapalham toques nem a rolagem.',
+              'Só no modo os adesivos se movem: arraste com o dedo ou o mouse, ou use as setas do teclado. Dá para levar um adesivo da página da esquerda para a da direita, e de volta. Fora dele, os adesivos ficam atrás do texto e não atrapalham toques nem a rolagem.',
               'Com um adesivo selecionado, troque o tamanho (P, M, G), gire com ↺ e ↻, toque em "Trazer para frente" ou em "Remover". "Desfazer" volta a última ação.',
               'Para sair do modo, toque em "Pronto" ou aperte Esc. Com o teclado, Tab passa de um adesivo a outro e Delete remove o selecionado.',
               'Sem internet dá para ver os adesivos, mas não colar nem mover até a conexão voltar.',

@@ -55,7 +55,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
   const { semana, titulo, contagem } = props;
   if (semana) {
     return (
-      <div className="pagina-direita pagina-direita--semana">
+      <div className="pagina-direita pagina-direita--semana" data-soltos-regiao="pagina-direita">
         {/* Sem repetir a faixa da semana: a paisagem continua no alto, na mesma altura da esquerda, sem a casa.
             A linha do título fica invisível, só para ocupar o mesmo espaço e alinhar as colunas. */}
         <header className="pagina__cabecalho pagina__cabecalho--espelho" aria-hidden="true">
@@ -84,7 +84,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
 
   const lista = props.apenasSemHora ? props.itensDoDia.filter((item) => !item.horario) : props.itensDoDia;
   return (
-    <div className="pagina-direita">
+    <div className="pagina-direita" data-soltos-regiao="pagina-direita">
       <header className="pagina__cabecalho" data-soltos-regiao="cabecalho-direita">
         <div className="pagina__bloco-titulo">
           <h2 className="pagina__titulo pagina__titulo--data">{titulo}</h2>

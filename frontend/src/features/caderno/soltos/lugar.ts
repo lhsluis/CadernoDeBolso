@@ -158,3 +158,78 @@ export function lugarParaColarNaTela(itens: readonly AdesivoSolto[]): Lugar | nu
   const escolhido = escolherLugarLivre(candidatos, textosNaTela(), adesivosNaTela);
   return escolhido ? { regiao: escolhido.regiao, x: escolhido.x, y: escolhido.y } : null;
 }
+
+function distanciaAteCaixa(caixa: Retangulo, px: number, py: number): number {
+  const dx = Math.max(caixa.esquerda - px, 0, px - caixa.direita);
+  const dy = Math.max(caixa.topo - py, 0, py - caixa.base);
+  return Math.hypot(dx, dy);
+}
+
+/** Região (com área) mais perto do ponto, mesmo que o ponto esteja fora dela. Nenhuma: null. */
+export function regiaoMaisProxima(regioes: readonly RegiaoNaTela[], px: number, py: number): RegiaoNaTela | null {
+  let escolhida: RegiaoNaTela | null = null;
+  let menor = Infinity;
+  for (const regiao of regioes) {
+    if (regiao.caixa.direita - regiao.caixa.esquerda <= 0 || regiao.caixa.base - regiao.caixa.topo <= 0) continue;
+    const distancia = distanciaAteCaixa(regiao.caixa, px, py);
+    if (distancia < menor) {
+      escolhida = regiao;
+      menor = distancia;
+    }
+  }
+  return escolhida;
+}
+
+/**
+ * Onde o adesivo cai ao soltar no ponto: a região sob o ponto; se nenhuma (dobra, margem, fora da página),
+ * a região mais próxima, com a posição presa nas bordas dela. Assim o adesivo nunca se perde.
+ */
+export function destinoDoSolto(regioes: readonly RegiaoNaTela[], px: number, py: number): Lugar | null {
+  const regiao = regiaoSobPonto(regioes, px, py) ?? regiaoMaisProxima(regioes, px, py);
+  if (!regiao) return null;
+  const fracao = fracaoNaCaixa(regiao.caixa, px, py);
+  return { regiao: regiao.nome, x: fracao.x, y: fracao.y };
+}
+
+/** Primeiro ponto, andando na direção (dx, dy) a partir de um ponto fora de qualquer região, que cai numa região. */
+export function acharRegiaoNaDirecao(
+  regioes: readonly RegiaoNaTela[],
+  px: number,
+  py: number,
+  dx: number,
+  dy: number,
+  alcance = 240,
+  passo = 4,
+): Ponto | null {
+  for (let t = 0; t <= alcance; t += passo) {
+    const x = px + dx * t;
+    const y = py + dy * t;
+    if (regiaoSobPonto(regioes, x, y)) return { x, y };
+  }
+  return null;
+}
+
+/**
+ * Uma seta do teclado, em pixels da tela. O passo é uma fração da região atual. Se o passo cai numa região,
+ * vai até lá; se cai numa dobra ou margem, procura a próxima região nessa direção (a página vizinha). Sem
+ * vizinha, o adesivo fica onde está.
+ */
+export function andarNaTela(regioes: readonly RegiaoNaTela[], ponto: Ponto, dx: number, dy: number, passo: number): Ponto {
+  const atual = regiaoSobPonto(regioes, ponto.x, ponto.y) ?? regiaoMaisProxima(regioes, ponto.x, ponto.y);
+  if (!atual) return ponto;
+  const largura = atual.caixa.direita - atual.caixa.esquerda;
+  const altura = atual.caixa.base - atual.caixa.topo;
+  const alvo = { x: ponto.x + dx * passo * largura, y: ponto.y + dy * passo * altura };
+  if (regiaoSobPonto(regioes, alvo.x, alvo.y)) return alvo;
+  return acharRegiaoNaDirecao(regioes, alvo.x, alvo.y, dx, dy) ?? ponto;
+}
+
+/**
+ * Rolagem automática no celular enquanto arrasta perto da borda da tela: px por quadro (negativo sobe,
+ * positivo desce), 0 fora da faixa. O topo é a base da barra fixa do modo, para não rolar por baixo dela.
+ */
+export function velocidadeDeRolagem(y: number, topo: number, base: number, zona = 72, velocidadeMaxima = 8): number {
+  if (y < topo + zona) return -velocidadeMaxima * Math.min(1, (topo + zona - y) / zona);
+  if (y > base - zona) return velocidadeMaxima * Math.min(1, (y - (base - zona)) / zona);
+  return 0;
+}

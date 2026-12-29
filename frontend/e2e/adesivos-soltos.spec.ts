@@ -374,3 +374,150 @@ test('capturas das quatro visões com adesivos soltos', async ({ pagina: page },
     await page.getByRole('button', { name: 'Pronto', exact: true }).click();
   }
 });
+
+// ----- Arraste entre as páginas (computador), teclado e celular -----
+const DATA_DIREITA = '2027-11-21';
+const PASTA_DIREITA = process.env.SOLTOS_DIREITA_PASTA ?? '';
+
+/** Centro (pixels da tela) de uma caixa, ou falha com mensagem clara. */
+async function centroDe(locator: Locator): Promise<{ x: number; y: number }> {
+  const caixa = await locator.boundingBox();
+  expect(caixa).not.toBeNull();
+  return { x: caixa!.x + caixa!.width / 2, y: caixa!.y + caixa!.height / 2 };
+}
+
+/** Ponto dentro da página direita que não cai em nenhum bloco menor (o papel vazio dela). */
+async function papelVazioDaDireita(page: Page): Promise<{ x: number; y: number }> {
+  const ponto = await page.evaluate(() => {
+    const pagina = document.querySelector<HTMLElement>('.caderno-real [data-soltos-regiao="pagina-direita"]');
+    if (!pagina) return null;
+    const r = pagina.getBoundingClientRect();
+    const blocos = Array.from(document.querySelectorAll<HTMLElement>('.caderno-real [data-soltos-regiao]'))
+      .filter((el) => el !== pagina)
+      .map((el) => el.getBoundingClientRect());
+    for (let fy = 0.92; fy >= 0.08; fy -= 0.04) {
+      for (let fx = 0.9; fx >= 0.1; fx -= 0.04) {
+        const x = r.left + r.width * fx;
+        const y = r.top + r.height * fy;
+        const dentroDeBloco = blocos.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
+        if (!dentroDeBloco) return { x, y };
+      }
+    }
+    return null;
+  });
+  expect(ponto).not.toBeNull();
+  return ponto!;
+}
+
+/** Arrasta com o mouse e confere, no meio do caminho, que o adesivo (visual fixo) segue o ponteiro. */
+async function arrastarConferindo(page: Page, origem: { x: number; y: number }, destino: { x: number; y: number }, captura: string) {
+  await page.mouse.move(origem.x, origem.y);
+  await page.mouse.down();
+  const meio = { x: (origem.x + destino.x) / 2, y: (origem.y + destino.y) / 2 };
+  await page.mouse.move(meio.x, meio.y, { steps: 8 });
+  const visual = await page.locator('.soltos--arrasto .soltos__visual').first().boundingBox();
+  expect(visual).not.toBeNull();
+  expect(Math.abs(visual!.x + visual!.width / 2 - meio.x)).toBeLessThan(4);
+  expect(Math.abs(visual!.y + visual!.height / 2 - meio.y)).toBeLessThan(4);
+  if (PASTA_DIREITA) await page.screenshot({ path: `${PASTA_DIREITA}/${captura}-arrasto.png` });
+  await page.mouse.move(destino.x, destino.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** Espera a entrada da página (a folha sobe com animação) antes de medir. */
+async function abrirEstavel(page: Page, visao: 'dia' | 'semana' | 'mes' | 'ano', data: string) {
+  await abrir(page, visao, data);
+  await page.waitForTimeout(900);
+}
+
+async function entrarNoModo(page: Page) {
+  if (!(await page.getByRole('button', { name: 'Pronto', exact: true }).isVisible())) {
+    await page.getByRole('button', { name: 'Adesivos', exact: true }).click();
+  }
+}
+
+const REGIAO_ESQUERDA: Record<string, string> = { dia: 'horas', semana: 'semana-dia-2', mes: 'mes-grade', ano: 'ano-mes-2' };
+
+for (const visao of ['mes', 'dia', 'ano', 'semana'] as const) {
+  test(`arrasta da esquerda para a página direita (${visao}) e a posição fica depois de recarregar`, async ({ pagina: page }, info) => {
+    test.skip(info.project.name !== 'soltos-computador', 'arraste entre as páginas: só no computador');
+    await limparPagina(page, visao, DATA_DIREITA);
+    await escrever(page, 'POST', '/page-stickers', { tipo: visao, data: DATA_DIREITA, emoji: '❤️', regiao: REGIAO_ESQUERDA[visao], x: 0.4, y: 0.3 });
+    if (visao === 'dia') {
+      await escrever(page, 'POST', '/activities', {
+        title: 'Lista da direita',
+        note: '',
+        date: DATA_DIREITA,
+        end_date: null,
+        start_time: null,
+        end_time: null,
+        category_id: null,
+        color: null,
+        recurrence: null,
+      });
+    }
+    await abrirEstavel(page, visao, DATA_DIREITA);
+    await entrarNoModo(page);
+    const origem = await centroDe(alcas(page).first());
+    const destino = visao === 'dia'
+      ? await centroDe(page.locator('.pagina-direita .dia__item', { hasText: 'Lista da direita' }).first())
+      : await papelVazioDaDireita(page);
+
+    await arrastarConferindo(page, origem, destino, `${visao}-1366`);
+    await expect.poll(async () => (await paginaNoServidor(page, visao, DATA_DIREITA))[0]?.regiao).toBe('pagina-direita');
+    if (PASTA_DIREITA) await page.screenshot({ path: `${PASTA_DIREITA}/${visao}-1366-resultado.png` });
+
+    await abrirEstavel(page, visao, DATA_DIREITA);
+    await entrarNoModo(page);
+    const depois = await centroDe(page.locator('[data-soltos-regiao="pagina-direita"] .soltos__alca').first());
+    expect(Math.abs(depois.x - destino.x)).toBeLessThan(4);
+    expect(Math.abs(depois.y - destino.y)).toBeLessThan(4);
+
+    if (visao === 'mes') {
+      // Volta para a esquerda (grade do mês) e para a dobra: nunca some.
+      const grade = await centroDe(page.locator('[data-soltos-regiao="mes-grade"]').first());
+      await arrastarConferindo(page, depois, grade, 'mes-volta');
+      await expect.poll(async () => (await paginaNoServidor(page, visao, DATA_DIREITA))[0]?.regiao).toBe('mes-grade');
+      const esquerda = await page.locator('[data-soltos-regiao="mes-grade"]').first().boundingBox();
+      const direita = await page.locator('[data-soltos-regiao="pagina-direita"]').first().boundingBox();
+      expect(esquerda).not.toBeNull();
+      expect(direita).not.toBeNull();
+      const dobra = { x: (esquerda!.x + esquerda!.width + direita!.x) / 2, y: grade.y };
+      await arrastarConferindo(page, await centroDe(alcas(page).first()), dobra, 'mes-dobra');
+      await expect.poll(async () => (await paginaNoServidor(page, visao, DATA_DIREITA)).length).toBe(1);
+      await expect.poll(async () => ['mes-grade', 'pagina-direita'].includes(String((await paginaNoServidor(page, visao, DATA_DIREITA))[0]?.regiao))).toBe(true);
+    }
+  });
+}
+
+test('pelo teclado, a seta passa da grade do mês para a página direita', async ({ pagina: page }, info) => {
+  test.skip(info.project.name !== 'soltos-computador', 'teclado entre páginas: só no computador');
+  await limparPagina(page, 'mes', DATA_DIREITA);
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'mes', data: DATA_DIREITA, emoji: '⭐', regiao: 'mes-grade', x: 0.8, y: 0.5 });
+  await abrirEstavel(page, 'mes', DATA_DIREITA);
+  await entrarNoModo(page);
+  await alcas(page).first().focus();
+  for (let i = 0; i < 25; i += 1) await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(async () => (await paginaNoServidor(page, 'mes', DATA_DIREITA))[0]?.regiao).toBe('pagina-direita');
+});
+
+test('no celular, arrastar até a borda de baixo rola a página; o adesivo é solto e não se perde', async ({ pagina: page }, info) => {
+  test.skip(info.project.name !== 'soltos-celular', 'rolagem automática: só no celular');
+  await limparPagina(page, 'dia', DATA_DIREITA);
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'dia', data: DATA_DIREITA, emoji: '🌻', regiao: 'horas', x: 0.5, y: 0.2 });
+  await abrirEstavel(page, 'dia', DATA_DIREITA);
+  await entrarNoModo(page);
+  await alcas(page).first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(200);
+  const origem = await centroDe(alcas(page).first());
+  await page.mouse.move(origem.x, origem.y);
+  await page.mouse.down();
+  await page.mouse.move(origem.x, 790, { steps: 10 });
+  await page.waitForTimeout(900);
+  const rolou = await page.evaluate(() => window.scrollY);
+  expect(rolou).toBeGreaterThan(0);
+  if (PASTA_DIREITA) await page.screenshot({ path: `${PASTA_DIREITA}/dia-375-arrasto.png` });
+  await page.mouse.up();
+  await expect.poll(async () => (await paginaNoServidor(page, 'dia', DATA_DIREITA)).length).toBe(1);
+  if (PASTA_DIREITA) await page.screenshot({ path: `${PASTA_DIREITA}/dia-375-resultado.png` });
+});

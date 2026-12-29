@@ -244,3 +244,16 @@
   gap: var(--espaco-2);
   margin-left: auto;
 }
+
+/* Arraste: o adesivo aparece num portal no corpo da página, por cima das duas páginas e de áreas com rolagem.
+   O original fica invisível (mas continua no lugar, com a alça de arraste). */
+.soltos--arrasto {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.soltos__visual--oculto {
+  visibility: hidden;
+}

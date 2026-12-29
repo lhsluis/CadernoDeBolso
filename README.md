@@ -38,7 +38,7 @@ Resumo em inglês no fim deste arquivo.
 - **Atividades** com cor, horário, observação e repetição (diária, semanal ou mensal). Você pode alterar ou cancelar só uma ocorrência.
 - **Categorias e cores** próprias de cada pessoa.
 - **Post-its e adesivos** nos dias, para anotar o que não cabe numa atividade.
-- **Adesivos soltos**: cole emojis em qualquer lugar da página (dia, semana, mês ou ano), como num caderno de papel. Até 20 por página. Toque em "Adesivos" no cabeçalho dos post-its para mexer: arraste, gire, troque o tamanho e desfaça. Fora do modo, eles não atrapalham nada.
+- **Adesivos soltos**: cole emojis em qualquer lugar da página (dia, semana, mês ou ano), como num caderno de papel. Até 20 por página. Toque em "Adesivos" no cabeçalho dos post-its para mexer: arraste (também de uma página para a outra), gire, troque o tamanho e desfaça. Fora do modo, eles não atrapalham nada.
 - **Previsão do tempo** pela cidade escolhida (opcional, veja [Privacidade](#privacidade)).
 - **Lembretes**: no campo "Lembrar" da atividade, escolha até dois avisos: na hora, 10 minutos, 30 minutos, 1 hora ou 1 dia antes. Atividade sem horário também pode lembrar no dia, às 8h ou na véspera, às 20h.
 - **Sino de avisos**: no topo do caderno, o sino reúne os lembretes que já chegaram. O número mostra quantos você ainda não leu. Funciona sem push, com o caderno aberto.

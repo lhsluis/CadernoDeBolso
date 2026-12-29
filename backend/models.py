@@ -305,12 +305,13 @@ class Note(Base):
 class PageSticker(Base):
     """Adesivo solto na página do caderno (emoji colado em qualquer lugar). Pertence a uma página:
     tipo (dia, semana, mes, ano) e data-âncora normalizada (domain/adesivos_soltos.py).
-    x e y são frações (0 a 1) da região: "esquerda" (calendário) ou "direita" (dia e post-its)."""
+    x e y são frações (0 a 1) da região (lista em domain/adesivos_soltos.py: blocos do calendário, da página
+    direita e a própria página direita, "pagina-direita")."""
 
     __tablename__ = "page_stickers"
     __table_args__ = (
         CheckConstraint("page_type IN ('dia', 'semana', 'mes', 'ano')", name="page_type_valid"),
-        CheckConstraint("region IN ('cabecalho', 'cabecalho-direita', 'horas', 'postits', 'mes-grade', 'ano-mes-0', 'ano-mes-1', 'ano-mes-2', 'ano-mes-3', 'ano-mes-4', 'ano-mes-5', 'ano-mes-6', 'ano-mes-7', 'ano-mes-8', 'ano-mes-9', 'ano-mes-10', 'ano-mes-11', 'semana-dia-0', 'semana-dia-1', 'semana-dia-2', 'semana-dia-3', 'semana-dia-4', 'semana-dia-5', 'semana-dia-6')", name="region_valid"),
+        CheckConstraint("region IN ('cabecalho', 'cabecalho-direita', 'pagina-direita', 'horas', 'postits', 'mes-grade', 'ano-mes-0', 'ano-mes-1', 'ano-mes-2', 'ano-mes-3', 'ano-mes-4', 'ano-mes-5', 'ano-mes-6', 'ano-mes-7', 'ano-mes-8', 'ano-mes-9', 'ano-mes-10', 'ano-mes-11', 'semana-dia-0', 'semana-dia-1', 'semana-dia-2', 'semana-dia-3', 'semana-dia-4', 'semana-dia-5', 'semana-dia-6')", name="region_valid"),
         CheckConstraint("size IN ('pequeno', 'medio', 'grande')", name="size_valid"),
         CheckConstraint("x >= 0 AND x <= 1 AND y >= 0 AND y <= 1", name="fraction_range"),
         CheckConstraint("rotation >= -180 AND rotation <= 180", name="rotation_range"),

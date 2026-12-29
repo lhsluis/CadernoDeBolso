@@ -7,9 +7,10 @@ Cada adesivo solto pertence a UMA página: tipo (dia, semana, mês ou ano) mais 
 - ano: 1º de janeiro do ano.
 Assim, um adesivo colado na Semana 42 só aparece nela.
 
-Região: um bloco pequeno da página que existe no computador e no celular (cabeçalho, horas do dia,
-post-its, grade do mês, meses do ano, coluna de cada dia da semana). A posição é uma fração desse bloco,
-então o adesivo acompanha o bloco (e a rolagem dele) nos dois formatos.
+Região: um bloco da página que existe no computador e no celular (cabeçalho, horas do dia, post-its,
+grade do mês, meses do ano, coluna de cada dia da semana) ou a página direita inteira ("pagina-direita"),
+que serve de área de respiro: um adesivo pode morar nela quando não cabe num bloco menor. A posição é uma
+fração da região, então o adesivo acompanha o bloco (e a rolagem dele) nos dois formatos.
 """
 
 from datetime import date
@@ -20,6 +21,7 @@ TIPOS_PAGINA = ("dia", "semana", "mes", "ano")
 REGIOES = (
     "cabecalho",
     "cabecalho-direita",
+    "pagina-direita",
     "horas",
     "postits",
     "mes-grade",
