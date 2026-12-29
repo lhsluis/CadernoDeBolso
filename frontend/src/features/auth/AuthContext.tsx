@@ -35,7 +35,7 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | null>(null);
 
 // Telas de entrada: 401 nelas é só credencial errada, não sessão expirada.
-const TELAS_PUBLICAS: ReadonlySet<string> = new Set(['/entrar', '/cadastro', '/amostra']);
+const TELAS_PUBLICAS: ReadonlySet<string> = new Set(['/entrar', '/cadastro', '/amostra', '/redefinir-senha']);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');

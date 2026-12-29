@@ -32,6 +32,7 @@ const MENSAGENS: Readonly<Record<string, string>> = {
   PASSKEY_CHALLENGE_EXPIRED: 'A confirmação expirou ou já foi usada. Tente de novo.',
   PASSKEY_INVALID: 'Não foi possível confirmar esta passkey. Tente de novo.',
   PASSKEY_ALREADY_REGISTERED: 'Este aparelho já tem uma passkey cadastrada.',
+  RESET_LINK_INVALID: 'Este link não vale mais. Peça outro a quem administra o caderno.',
 };
 
 // Motivos de campo (ApiError.fields[campo]) com texto próprio.

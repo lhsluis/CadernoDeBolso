@@ -235,8 +235,8 @@ export function EntradaPage() {
       </button>
       {ajudaSenha ? (
         <p id="ajuda-senha" className="recuperacao-senha">
-          Para redefinir sua senha, fale com quem administra o seu caderno. Essa pessoa pode gerar uma senha temporária
-          para você. Ela vale por 24 horas e você escolhe uma senha nova no primeiro acesso.
+          Para redefinir sua senha, fale com quem administra o seu caderno. Essa pessoa pode enviar um link de
+          redefinição para você. O link vale por 24 horas e serve uma vez: ao abri-lo, você escolhe uma senha nova.
         </p>
       ) : null}
       {passkeyDisponivel ? (

@@ -243,6 +243,23 @@ class UsedToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class PasswordResetToken(Base):
+    """Link de redefinição de senha (uso único, 24 h). Guarda só o SHA-256 do token, nunca o token."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # Quem gerou (o admin). Some se o admin for apagado; o promote --revoke apaga os pendentes dele.
+    created_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True, default=None
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
 class RecoveryCode(Base):
     """Código de recuperação do 2FA. Guarda só o hash (werkzeug, com sal); uso único (used_at)."""
 

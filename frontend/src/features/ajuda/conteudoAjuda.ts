@@ -424,6 +424,20 @@ export const SECOES: readonly Secao[] = [
             ver: { rotulo: 'Abrir Convites', rota: '/convites' },
           },
           {
+            id: 'redefinir-senha-usuario',
+            pergunta: 'Quero ajudar alguém que esqueceu a senha',
+            soAdmin: true,
+            passos: [
+              'Abra "Convites" pelo menu Conta e vá até "Redefinir senha de um usuário".',
+              'Digite o e-mail da pessoa, toque em "Gerar link" e confirme com a sua senha.',
+              'Toque em "Copiar link" e envie o link só para essa pessoa, por um meio seguro. Ele vale 24 horas e serve uma vez.',
+              'Quem abrir o link escolhe uma senha nova. Os aparelhos dela saem da conta, e a verificação em duas etapas continua ligada.',
+              'Enquanto a pessoa não usar o link, a senha atual continua valendo e nada muda na conta.',
+            ],
+            rotulos: ['Convites', 'Redefinir senha de um usuário', 'Gerar link', 'Copiar link', 'Concluir'],
+            ver: { rotulo: 'Abrir Convites', rota: '/convites' },
+          },
+          {
             id: 'sair',
             pergunta: 'Quero sair do caderno',
             passos: ['No menu Conta, toque em "Sair".', 'Ou abra o Perfil e toque em "Sair do caderno".'],
@@ -450,11 +464,12 @@ export const SECOES: readonly Secao[] = [
       },
       {
         titulo: 'Esqueci a senha',
-        texto: 'Na tela de entrada, toque em "Esqueceu a senha?" e fale com quem administra o caderno. Essa pessoa gera uma senha temporária, válida por 24 horas. Ao entrar com ela, você escolhe uma senha nova antes de ver o caderno. Os aparelhos conectados saem, e a verificação em duas etapas continua ligada. Se ainda lembra a senha, troque-a no Perfil.',
+        texto: 'Na tela de entrada, toque em "Esqueceu a senha?" e fale com quem administra o caderno. Essa pessoa pode enviar um link de redefinição. O link vale por 24 horas e serve uma vez: ao abri-lo, você escolhe uma senha nova. Os aparelhos conectados saem, e a verificação em duas etapas continua ligada. Se ainda lembra a senha, troque-a no Perfil.',
       },
       {
         titulo: 'Esqueci a senha (para quem administra)',
-        texto: 'No servidor, rode flask user reset-password <e-mail>, com o e-mail da pessoa. O comando mostra uma senha temporária válida por 24 horas. Entregue-a à pessoa por um meio seguro.',
+        texto: 'Use a tela Convites: em "Redefinir senha de um usuário", gere um link para a pessoa e envie por um meio seguro. Ele vale 24 horas e serve uma vez. Só se você mesmo esqueceu a sua senha de administrador e não consegue entrar, use o terminal do servidor: flask user reset-password <e-mail>. Esse comando gera uma senha temporária, válida por 24 horas, que a pessoa troca ao entrar.',
+        rotulos: ['Convites', 'Redefinir senha de um usuário', 'Gerar link'],
         soAdmin: true,
       },
       {

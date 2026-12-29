@@ -141,6 +141,30 @@ class ChangePasswordSchema(StrictModel):
         return _check_password_strength(value)
 
 
+class PasswordResetSchema(StrictModel):
+    """Uso do link de redefinição: o token e a senha nova (mesma regra de força do cadastro)."""
+
+    token: str = Field(min_length=1, max_length=128)
+    new_password: Password
+
+    @field_validator("new_password", mode="after")
+    @classmethod
+    def check_new_password(cls, value: str) -> str:
+        return _check_password_strength(value)
+
+
+class ResetLinkCreateSchema(StrictModel):
+    """Admin redefine a senha de outra conta. A senha do admin é a confirmação (sem regra de força, como o login)."""
+
+    email: Email
+    admin_password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def check_email(cls, value: str) -> str:
+        return _normalize_email(value)
+
+
 class InviteCreateSchema(StrictModel):
     count: int = Field(default=1, ge=1, le=20)
     minutes: int = Field(default=10080, ge=5, le=10080)

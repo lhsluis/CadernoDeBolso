@@ -5,6 +5,7 @@ import { Layout } from './components/Cabecalho';
 import { RequireAuth } from './components/RequireAuth';
 import { CadastroPage } from './features/auth/CadastroPage';
 import { EntradaPage } from './features/auth/EntradaPage';
+import { RedefinirSenhaPage } from './features/auth/RedefinirSenhaPage';
 import { TrocarSenhaPage } from './features/auth/TrocarSenhaPage';
 import { ConvitesPage } from './features/convites/ConvitesPage';
 import { CadernoPage } from './features/caderno/CadernoPage';
@@ -44,6 +45,8 @@ export default function App() {
           </Suspense>
         }
       />
+      {/* Pública e fora do GuestOnly: abre mesmo com alguém logado; não mexe na sessão. */}
+      <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
       <Route element={<GuestOnly><Outlet /></GuestOnly>}>
         <Route path="/entrar" element={<EntradaPage />} />
         <Route path="/cadastro" element={<CadastroPage />} />

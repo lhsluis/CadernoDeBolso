@@ -46,7 +46,7 @@ Resumo em inglês no fim deste arquivo.
 - **Feriados e pontos facultativos**: nacionais, Carnaval, Quarta-feira de Cinzas, Corpus Christi e feriados estaduais de data fixa, só dos estados com lei confirmada. São calculados no próprio app. Ligue ou desligue no menu Conta.
 - **Impressão em PDF**: no menu Conta, escolha Imprimir. Dá para imprimir o Mês, a Semana, o Dia ou o Ano, com ou sem observações e post-its, ou em branco para preencher à mão. O PDF é feito pelo próprio navegador (Salvar como PDF); os adesivos soltos não entram na folha.
 - **Contas por convite**: um administrador gera o convite; ninguém se cadastra sozinho.
-- **Administradores** para gerenciar convites e promover outras contas.
+- **Administradores** para gerenciar convites, redefinir a senha de um usuário por link e promover outras contas.
 - **Segurança da conta**: verificação em duas etapas (2FA) opcional, passkeys (login sem senha), troca de senha obrigatória quando alguém redefine a sua.
 - **Aplicativo instalável** (PWA) no celular, com uso básico sem internet.
 - **Feriados e pontos facultativos** calculados no próprio app (nacionais, Carnaval, Quarta-feira de Cinzas, Corpus Christi e estaduais de data fixa pela cidade, só dos estados com lei confirmada); ligar ou desligar no menu Conta.
@@ -250,7 +250,9 @@ O script pede que você digite `RESTAURAR` para confirmar. Ele para o app, guard
 
 ## Redefinir senha
 
-Quando alguém esquece a senha, um administrador (ou você, no servidor) gera uma senha temporária:
+Quando alguém esquece a senha, um administrador gera um **link de redefinição** na página Convites: em "Redefinir senha de um usuário", informa o e-mail da pessoa e a própria senha. O link vale 24 horas e serve uma vez. A senha atual continua valendo até a pessoa usar o link; ao usar, as sessões antigas saem e ela escolhe uma senha nova. O 2FA e as passkeys não mudam.
+
+Se o próprio administrador esqueceu a senha e não consegue entrar, use o terminal do servidor. Este comando gera uma senha temporária:
 
 ```
 docker compose exec app flask user reset-password email@exemplo.com

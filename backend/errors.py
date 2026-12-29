@@ -50,6 +50,7 @@ WEATHER_UNAVAILABLE = "WEATHER_UNAVAILABLE"
 PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED"
 PUSH_UNAVAILABLE = "PUSH_UNAVAILABLE"
 PUSH_DEVICE_LIMIT = "PUSH_DEVICE_LIMIT"
+RESET_LINK_INVALID = "RESET_LINK_INVALID"
 
 STATUS_BY_CODE = {
     UNAUTHENTICATED: 401,
@@ -89,6 +90,7 @@ STATUS_BY_CODE = {
     PASSWORD_CHANGE_REQUIRED: 403,
     PUSH_UNAVAILABLE: 503,
     PUSH_DEVICE_LIMIT: 409,
+    RESET_LINK_INVALID: 400,
 }
 
 # Mensagens padrão em português (o que o usuário final vê).
@@ -100,6 +102,7 @@ DEFAULT_MESSAGES = {
     METHOD_NOT_ALLOWED: "Método não permitido nesta rota.",
     CSRF_INVALID: "Sessão de segurança expirada. Recarregue a página e tente de novo.",
     VALIDATION_ERROR: "Dados inválidos.",
+    RESET_LINK_INVALID: "Este link não vale mais. Peça outro a quem administra o caderno.",
     WRONG_PASSWORD: "Senha atual incorreta.",
     INVITE_INVALID: "Código de convite inválido ou expirado.",
     INVITE_NOT_PENDING: "Este convite já foi usado, expirou ou foi revogado.",

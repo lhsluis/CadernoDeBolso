@@ -3,16 +3,16 @@
 from flask import Blueprint, Response, current_app, jsonify, request, session
 from flask_login import current_user, login_required, logout_user
 from flask_wtf.csrf import generate_csrf
-from werkzeug.security import check_password_hash
 
-from errors import WRONG_PASSWORD, ApiError
-from extensions import db, limiter
+from errors import ApiError
+from extensions import limiter
 from schemas import (
     ChangePasswordSchema,
     LoginSchema,
     PasskeyLoginVerifySchema,
     PasskeyRegisterVerifySchema,
     PasswordOnlySchema,
+    PasswordResetSchema,
     ProfileUpdateSchema,
     RegisterSchema,
     TwoFactorEnableSchema,
@@ -21,7 +21,7 @@ from schemas import (
     TwoFactorSetupSchema,
     parse_body,
 )
-from services import auth_service, passkey_service, push_service, two_factor_service
+from services import auth_service, passkey_service, password_reset_service, push_service, two_factor_service
 
 bp = Blueprint("auth", __name__, url_prefix="/api/v1/auth")
 
@@ -61,6 +61,15 @@ def login():
     return jsonify(user.to_public_dict()), 200
 
 
+@bp.post("/password-reset")
+@limiter.limit("5 per minute")
+def password_reset():
+    """Público: troca a senha pelo link de redefinição. Não abre sessão: a pessoa entra depois."""
+    data = parse_body(PasswordResetSchema)
+    password_reset_service.use_link(data.token, data.new_password)
+    return "", 204
+
+
 @bp.get("/capabilities")
 def capabilities():
     """Público: o que o servidor oferece agora (o front esconde o que não estiver disponível)."""
@@ -78,12 +87,6 @@ def login_two_factor():
     data = parse_body(TwoFactorLoginSchema)
     user = two_factor_service.complete_login(data.code, data.recovery_code)
     return jsonify(user.to_public_dict()), 200
-
-
-def _current_password_check(user, password: str) -> None:
-    """Reautenticação: a senha atual precisa bater (mesmo erro da troca de senha)."""
-    if not check_password_hash(user.password_hash, password):
-        raise ApiError(WRONG_PASSWORD)
 
 
 @bp.post("/2fa/setup")
@@ -134,7 +137,7 @@ def two_factor_regenerate():
 def passkey_register_options():
     data = parse_body(PasswordOnlySchema)
     user = _current_user_obj()
-    _current_password_check(user, data.password)
+    auth_service.check_current_password(user, data.password)
     return Response(passkey_service.registration_options(user), mimetype="application/json")
 
 
@@ -160,7 +163,7 @@ def passkey_list():
 def passkey_delete(passkey_id: int):
     data = parse_body(PasswordOnlySchema)
     user = _current_user_obj()
-    _current_password_check(user, data.password)
+    auth_service.check_current_password(user, data.password)
     passkey_service.delete(user, passkey_id)
     return "", 204
 

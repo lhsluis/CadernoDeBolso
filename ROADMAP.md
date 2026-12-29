@@ -44,6 +44,7 @@ Status em 2026-12-29:
 - [x] Tela de perfil do usuário
 - [x] Tela de convites do admin: criar, listar e revogar
 - [x] Redefinição de senha pelo administrador, com troca obrigatória no próximo acesso
+- [x] Redefinição de senha por link de uso único, gerado na tela de Convites com o e-mail do usuário
 - [x] Acesso por outros aparelhos da rede local, com chave de sessão própria de cada instalação
 - [x] Teste de ponta a ponta com o backend real (computador e celular)
 - [x] Testes de isolamento entre usuários (item de outro usuário responde 404)

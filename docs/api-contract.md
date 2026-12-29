@@ -41,6 +41,7 @@ Todo erro sai no mesmo formato:
 | `PASSKEY_INVALID` | 400 | Credencial não verificada |
 | `PASSKEY_ALREADY_REGISTERED` | 409 | Passkey já cadastrada |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | Senha temporária: a API só aceita ver a sessão, trocar a senha e sair |
+| `RESET_LINK_INVALID` | 400 | Link de redefinição inexistente, usado, vencido ou substituído (mesma mensagem para todos) |
 | `WEATHER_UNAVAILABLE` | 503 | Previsão indisponível (fonte fora do ar sem valor recente, ou desligada no servidor) |
 | `RATE_LIMITED` | 429 | Limite de tentativas ou de escritas |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Corpo sem `Content-Type: application/json` |
@@ -78,8 +79,16 @@ Com senha temporária (redefinida pelo administrador), a senha nova não pode se
 
 Usuário: `{id, email, first_name, last_name (null se vazio), is_admin, week_start, city (null ou {name, region, country}), must_change_password}`.
 
-### Senha temporária (redefinição pelo administrador)
-Só pelo CLI: `flask user reset-password <email> [--yes]`. Gera uma senha temporária forte, mostrada uma vez, e nunca a aceita como argumento nem a grava em log. Encerra as sessões da conta, registra o evento no log de segurança (`caderno.seguranca`, sem a senha) e não altera 2FA nem passkeys.
+### Link de redefinição (uso único, 24 h)
+- `POST /users/password-reset-link` (admin; 5 por minuto por admin) `{email, admin_password}` → `201` `{email, first_name, token, expires_at}`. A senha do admin confere antes de tudo (`400 WRONG_PASSWORD`, conta também no limite). Próprio e-mail: `400 VALIDATION_ERROR` com `fields.email`. E-mail sem conta: `404 NOT_FOUND`.
+- O token é `secrets.token_urlsafe(32)`. O banco guarda só o SHA-256 (`password_reset_tokens.token_hash`). O token não vai para o log; o log registra quem gerou (id do admin) e para qual conta (id do usuário).
+- Gerar o link **não altera a conta**: a senha e as sessões atuais continuam valendo até o link ser usado. Um link novo para a conta invalida os pendentes anteriores. Os vencidos saem da tabela.
+- `POST /auth/password-reset` (público; 5 por minuto por IP) `{token, new_password}` → `204`. A senha nova segue a regra do cadastro (senha fraca dá `400 VALIDATION_ERROR` e não gasta o link). O uso é atômico: um link vale uma vez. Inexistente, usado, vencido ou substituído: `400 RESET_LINK_INVALID`.
+- Ao usar: troca a senha, encerra as sessões, tira a marca de troca obrigatória e apaga os outros links da conta. **Não abre sessão**: a pessoa entra depois. 2FA e passkeys continuam como estavam.
+- Trocar a senha pelo Perfil ou pelo CLI invalida os links pendentes da conta. O `flask user promote <email> --revoke` apaga os links pendentes criados por esse admin.
+
+### Senha temporária (redefinição pelo CLI)
+Pela tela Convites o administrador gera um **link de redefinição** (ver acima), e não uma senha. Pelo terminal do servidor continua valendo `flask user reset-password <email> [--yes]`: gera uma senha temporária forte, mostrada uma vez, e nunca a aceita como argumento nem a grava em log. Encerra as sessões da conta, registra o evento no log de segurança (`caderno.seguranca`, sem a senha) e não altera 2FA nem passkeys.
 - A conta fica com `must_change_password = true` e `temp_password_until` = 24 h. Login por senha, 2FA e passkey abrem a sessão, e a resposta traz `must_change_password: true`.
 - Com a marca ligada, qualquer rota fora de `GET /auth/me`, `GET /auth/csrf`, `POST /auth/change-password` e `POST /auth/logout` responde `403 PASSWORD_CHANGE_REQUIRED`. A trava é no servidor.
 - Passado o prazo, o login (qualquer um dos três) responde `401 INVALID_CREDENTIALS`, e uma sessão aberta deixa de valer (`401 UNAUTHENTICATED`).
@@ -126,7 +135,7 @@ Campos adicionais: `two_factor_enabled` (bool), `passkey_count` (int), `city` (v
 
 CLI (produção: `docker compose exec app flask ...`):
 - `flask invite create [--count 1..20] [--minutes 5..10080, padrão 30]`
-- `flask user promote <email> [--revoke]`. Revogar admin expira os convites pendentes dele.
+- `flask user promote <email> [--revoke]`. Revogar admin expira os convites pendentes dele e apaga os links de redefinição pendentes criados por ele.
 - `flask user reset-password <email> [--yes]`. Senha temporária de 24 h e troca obrigatória; encerra as sessões. Sem `--yes`, pede confirmação.
 
 ## Caderno

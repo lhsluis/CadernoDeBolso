@@ -174,7 +174,7 @@ O cadastro só acontece com um **convite**. Os convites são criados pela linha 
 
 Outros comandos úteis: `flask user count` (quantos cadastrados), `flask user disable-2fa <email>` (desativa o 2FA de alguém que perdeu o acesso, por exemplo depois de trocar a `SECRET_KEY`), `flask user promote <email> --revoke` (tira o admin).
 
-Esqueceu a senha de alguém: `sudo docker exec -it caderno-de-bolso flask user reset-password seu@email.com`. A senha temporária aparece uma vez; ela vale 24 horas, encerra as sessões da conta e obriga a troca no próximo acesso. 2FA e passkeys não mudam. Use `--yes` só em automação.
+Esqueceu a senha de alguém: o administrador entra no caderno, abre **Convites** e usa "Redefinir senha de um usuário" com o e-mail da pessoa. O link gerado vale 24 horas e serve uma vez; a senha atual continua valendo até a pessoa usá-lo. Se o próprio administrador esqueceu a senha e não consegue entrar, use o terminal: `sudo docker exec -it caderno-de-bolso flask user reset-password seu@email.com`. A senha temporária aparece uma vez; ela vale 24 horas, encerra as sessões da conta e obriga a troca no próximo acesso. 2FA e passkeys não mudam. Use `--yes` só em automação.
 
 ---
 

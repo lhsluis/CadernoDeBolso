@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 from extensions import db
 from models import User
-from services import auth_service, invite_service, two_factor_service
+from services import auth_service, invite_service, password_reset_service, two_factor_service
 
 invite_cli = AppGroup("invite", help="Convites de cadastro.")
 user_cli = AppGroup("user", help="Usuários e permissões de administrador.")
@@ -91,9 +91,11 @@ def user_promote(email: str, revoke: bool) -> None:
         user.is_admin = False
         db.session.commit()
         expired = invite_service.expire_pending_for(user.id)
+        links = password_reset_service.revoke_links_of_admin(user.id)
         click.echo(
             f"Acesso de admin removido de {user.email}. "
-            f"{expired} convite(s) pendente(s) criado(s) por ele foram expirados."
+            f"{expired} convite(s) pendente(s) criado(s) por ele foram expirados. "
+            f"{links} link(s) de redefinição pendente(s) criado(s) por ele foram apagados."
         )
         return
 

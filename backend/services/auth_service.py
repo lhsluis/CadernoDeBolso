@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from flask import request, session
 from flask_login import current_user, login_user
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -15,7 +15,7 @@ from domain import clock
 from domain.clock import utc_now
 from errors import EMAIL_TAKEN, INVALID_CREDENTIALS, PASSWORD_CHANGE_REQUIRED, VALIDATION_ERROR, WRONG_PASSWORD, ApiError
 from extensions import db
-from models import User
+from models import PasswordResetToken, User
 from services import invite_service, push_service
 
 # Hash usado quando o e-mail não existe: mantém o tempo de resposta parecido
@@ -31,6 +31,7 @@ _ROTAS_COM_TROCA_PENDENTE = {
     ("GET", "/api/v1/auth/csrf"),
     ("POST", "/api/v1/auth/change-password"),
     ("POST", "/api/v1/auth/logout"),
+    ("POST", "/api/v1/auth/password-reset"),
 }
 
 
@@ -130,6 +131,7 @@ def change_password(user: User, current_password: str, new_password: str) -> Non
     user.password_hash = generate_password_hash(new_password)
     user.session_version += 1
     push_service.forget_devices(user.id)  # aparelhos com lembrete saem: a conta mudou de senha
+    apagar_links_pendentes(user.id)
     if user.must_change_password:
         user.must_change_password = False
         user.temp_password_until = None
@@ -175,11 +177,24 @@ def generate_temporary_password(tamanho: int = 16) -> str:
             return texto
 
 
+def check_current_password(user: User, password: str) -> None:
+    """Reautenticação: a senha atual precisa bater (mesmo erro da troca de senha)."""
+    if not check_password_hash(user.password_hash, password):
+        raise ApiError(WRONG_PASSWORD)
+
+
+def apagar_links_pendentes(user_id: int) -> None:
+    """Apaga os links de redefinição ainda não usados da conta. Não faz commit (o chamador faz)."""
+    db.session.execute(
+        delete(PasswordResetToken).where(PasswordResetToken.user_id == user_id, PasswordResetToken.used_at.is_(None))
+    )
+
+
 def reset_password_by_admin(user: User) -> str:
-    """Redefine a senha (uso do CLI). Devolve a senha temporária em texto, só para mostrar uma vez.
+    """Redefine a senha pelo CLI (`flask user reset-password`). Devolve a senha temporária em texto, só para mostrar uma vez.
 
     Encerra as sessões (session_version), marca a troca obrigatória e a validade de 24 h.
-    Não mexe em 2FA nem em passkeys. Não faz commit.
+    Não mexe em 2FA nem em passkeys. Invalida os links de redefinição pendentes da conta. Grava o commit no fim.
     """
     temporaria = generate_temporary_password()
     user.password_hash = generate_password_hash(temporaria)
@@ -187,6 +202,7 @@ def reset_password_by_admin(user: User) -> str:
     push_service.forget_devices(user.id)  # senha redefinida: os aparelhos desta conta deixam de receber lembretes
     user.must_change_password = True
     user.temp_password_until = utc_now() + timedelta(hours=TEMP_PASSWORD_HOURS)
+    apagar_links_pendentes(user.id)
     db.session.commit()
     security_log.warning(
         "senha redefinida pelo administrador (usuario id=%s); sessões encerradas; senha temporária válida por %s h",

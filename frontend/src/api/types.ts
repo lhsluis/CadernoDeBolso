@@ -12,7 +12,7 @@ export interface User {
   city: CidadeUsuario | null;
   two_factor_enabled: boolean;
   passkey_count: number;
-  /** Senha temporária (redefinida pelo administrador): o app só mostra a troca de senha até trocar. */
+  /** Senha temporária (redefinida pelo administrador pelo CLI): o app só mostra a troca de senha até trocar. */
   must_change_password?: boolean;
 }
 
@@ -117,6 +117,26 @@ export interface ChangePasswordPayload {
 export interface CreateInvitesPayload {
   count?: number;
   minutes?: number;
+}
+
+/** Admin gera o link de redefinição: e-mail do usuário e a senha do próprio admin (confirmação). */
+export interface GerarLinkRedefinicaoPayload {
+  email: string;
+  admin_password: string;
+}
+
+/** Resposta do link: o token aparece só nesta resposta. */
+export interface LinkRedefinicao {
+  email: string;
+  first_name: string;
+  token: string;
+  expires_at: string;
+}
+
+/** Pessoa usa o link e escolhe a senha nova. */
+export interface UsarLinkRedefinicaoPayload {
+  token: string;
+  new_password: string;
 }
 
 // ----- Caderno -----

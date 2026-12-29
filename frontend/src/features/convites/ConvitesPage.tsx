@@ -8,6 +8,7 @@ import { mensagemErro } from '../../lib/apiErrors';
 import { copiarTexto } from '../../lib/clipboard';
 import { formatInviteCode } from '../../lib/inviteCode';
 import { useAuth } from '../auth/AuthContext';
+import { RedefinirSenha } from './RedefinirSenha';
 
 const MINUTOS_DE_UM_DIA = 1440;
 const MINUTOS_DE_SETE_DIAS = 10080;
@@ -188,6 +189,8 @@ export function ConvitesPage() {
           </ul>
         ) : null}
       </section>
+
+      <RedefinirSenha />
 
       <Dialogo
         aberto={paraRevogar !== null}

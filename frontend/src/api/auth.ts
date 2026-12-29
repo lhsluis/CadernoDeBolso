@@ -13,6 +13,7 @@ import type {
   TwoFactorProof,
   TwoFactorSetup,
   UpdateMePayload,
+  UsarLinkRedefinicaoPayload,
   User,
   WebAuthnOptions,
 } from './types';
@@ -20,6 +21,9 @@ import type {
 /** Autenticação. Login, cadastro e logout descartam o token CSRF ao terminar. */
 export const authApi = {
   me: () => getJson<User>('/auth/me'),
+
+  /** Pública: troca a senha pelo link de redefinição. Não abre sessão. */
+  usarLinkRedefinicao: (payload: UsarLinkRedefinicaoPayload) => sendJson<void>('POST', '/auth/password-reset', payload),
 
   capabilities: () => getJson<Capabilities>('/auth/capabilities'),
 
