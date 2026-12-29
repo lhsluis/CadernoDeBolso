@@ -196,6 +196,8 @@ test.describe('casca offline e leitura guardada', () => {
   });
 
   test('sair apaga a leitura guardada e os caches de dados; o próximo usuário não vê nada do anterior', async ({ browser }) => {
+    // Fluxo longo (duas contas, saída, recarregamentos): com atraso artificial nas respostas precisa de mais tempo.
+    test.setTimeout(120_000);
     const ip = ipDoTeste();
     const ctx = await contexto(browser, ip);
     const page = await ctx.newPage();

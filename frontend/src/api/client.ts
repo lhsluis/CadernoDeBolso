@@ -36,10 +36,13 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 
 let csrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
+/** Sessão em que o pedido de token começou: um token de outra sessão nunca é usado nem guardado. */
+let csrfRequestGeracao = -1;
 
-/** Descarta o token CSRF em memória (após login, cadastro e logout). */
+/** Descarta o token CSRF em memória e o pedido em voo (após login, cadastro e logout). */
 export function clearCsrfToken(): void {
   csrfToken = null;
+  csrfRequest = null;
 }
 
 async function doFetch(method: Method, path: string, body?: BodyInit, headers?: Record<string, string>): Promise<Response> {
@@ -79,17 +82,21 @@ async function parseError(res: Response): Promise<ApiError> {
 }
 
 async function getCsrfToken(): Promise<string> {
+  const geracao = geracaoSessaoOffline();
   if (csrfToken) return csrfToken;
-  if (!csrfRequest) {
-    csrfRequest = (async () => {
+  if (!csrfRequest || csrfRequestGeracao !== geracao) {
+    const pedido: Promise<string> = (async () => {
       const res = await doFetch('GET', '/auth/csrf');
       if (!res.ok) throw await parseError(res);
       const data = (await res.json()) as CsrfResponse;
-      csrfToken = data.csrf_token;
+      // Só guarda o token se a sessão ainda é a mesma: o de uma sessão anterior não vale para a nova.
+      if (geracaoSessaoOffline() === geracao) csrfToken = data.csrf_token;
       return data.csrf_token;
     })().finally(() => {
-      csrfRequest = null;
+      if (csrfRequest === pedido) csrfRequest = null;
     });
+    csrfRequest = pedido;
+    csrfRequestGeracao = geracao;
   }
   return csrfRequest;
 }
@@ -110,6 +117,8 @@ async function request<T>(method: Method, path: string, json?: unknown): Promise
       body = JSON.stringify(json);
     }
     if (unsafe) headers['X-CSRFToken'] = await getCsrfToken();
+    // Escrita de uma sessão anterior (conta trocada ou saída depois de começar) não é enviada nem repetida.
+    if (unsafe && geracaoSessaoOffline() !== geracaoDoPedido) throw new ApiError('SESSAO_TROCADA', '', 0);
 
     const res = await doFetch(method, path, body, headers);
     if (res.ok) {
