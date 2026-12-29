@@ -150,5 +150,11 @@ export default defineConfig({
       testMatch: /celular\.spec\.ts/,
       use: { viewport: { width: 375, height: 812 } },
     },
+    {
+      // Celular e tablet deitados (568x320 a 932x430) e espelho em 375, 768 e 1366: roda por padrão.
+      name: 'deitado',
+      testMatch: /deitado\.spec\.ts/,
+      use: { viewport: { width: 844, height: 390 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.80' } },
+    },
   ],
 });

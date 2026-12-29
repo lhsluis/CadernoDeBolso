@@ -73,17 +73,18 @@ html:has(.amostra) {
   display: none;
 }
 
-/* Espelho do cabeçalho da semana (só no computador, ver a regra de 1024 px). */
-.pagina__cabecalho--espelho {
-  display: none;
-}
-
 /* Cabeçalho de cada página: faixa da estação, mês e ano */
 .pagina__cabecalho {
   display: flex;
   flex-direction: column;
   gap: var(--espaco-3);
   margin-bottom: var(--espaco-4);
+}
+
+/* Espelho do cabeçalho da semana: escondido abaixo de 1024 px. Fica depois de .pagina__cabecalho para vencer
+   a regra de display acima (mesma especificidade); a regra de 1024 px, mais abaixo, o mostra no computador. */
+.pagina__cabecalho--espelho {
+  display: none;
 }
 
 .pagina__linha-mes {
@@ -510,5 +511,112 @@ html:has(.amostra) {
   .amostra .postit,
   .amostra .botao-hoje {
     transition: none !important;
+  }
+}
+
+/* Celular ou tablet deitado (altura até 500 px, abaixo de 1024 px de largura): a Semana vira uma faixa só.
+   As duas páginas dissolvem na mesma grade de 7 colunas: sete dias numa linha, sem a quebra de 4 + 3 nem vão entre
+   as linhas. Título e setas na mesma linha, com uma faixa da estação ao lado (sem corte de topo). O computador (1024 px
+   ou mais) não entra aqui. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) and (max-width: 1023px) {
+  .livro:has(.pagina-direita--semana) .livro__paginas {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--espaco-3) 6px;
+    align-items: start;
+    padding: var(--espaco-3) var(--espaco-4) var(--espaco-4);
+    border: 8px solid var(--capa);
+    border-radius: var(--raio-lg);
+    background-color: var(--papel-claro);
+    background-image: radial-gradient(circle at 1px 1px, rgb(63 74 90 / 0.12) 1px, transparent 0);
+    background-size: 20px 20px;
+    background-clip: padding-box;
+    box-shadow: 0 0 0 1px var(--capa-escura), var(--sombra-elevada);
+  }
+
+  /* As páginas e as duas listas deixam de ser caixas: os filhos entram direto na grade. */
+  .livro:has(.pagina-direita--semana) .livro__pagina,
+  .livro:has(.pagina-direita--semana) .pagina-esquerda,
+  .livro:has(.pagina-direita--semana) .pagina-direita--semana,
+  .livro:has(.pagina-direita--semana) .semana {
+    display: contents;
+  }
+
+  .livro:has(.pagina-direita--semana) .livro__lombada,
+  .livro:has(.pagina-direita--semana) .livro__fita {
+    display: none;
+  }
+
+  /* Cabeçalho da página da esquerda (todas as visões): título e setas numa linha, faixa da estação ao lado. */
+  .pagina-esquerda > .pagina__cabecalho {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26%);
+    align-items: center;
+    gap: 0 var(--espaco-3);
+    margin: 0 0 var(--espaco-3);
+  }
+
+  .pagina-esquerda > .pagina__cabecalho .ilustracao {
+    grid-column: 2;
+    grid-row: 1;
+    aspect-ratio: 13 / 4;
+  }
+
+  .pagina__cabecalho .pagina__linha-mes {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pagina__titulo {
+    font-size: 22px;
+  }
+
+  /* Semana: o cabeçalho da esquerda abre a grade (linha 1); as duas páginas somem como caixas. */
+  .livro:has(.pagina-direita--semana) .pagina-esquerda > .pagina__cabecalho {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  /* Os sete dias numa linha: a esquerda ocupa as quatro primeiras colunas, a direita as três seguintes. */
+  .livro:has(.pagina-direita--semana) .semana > li {
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  .livro:has(.pagina-direita--semana) .semana__dia {
+    flex-direction: column;
+    align-items: stretch;
+    height: 100%;
+    min-height: 0;
+    padding: var(--espaco-2) 4px;
+  }
+
+  .livro:has(.pagina-direita--semana) .semana__cabeca {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  /* Feriado numa linha própria, abaixo de "Ter 7": o nome não é espremido nas colunas estreitas. */
+  .livro:has(.pagina-direita--semana) .semana__cabeca {
+    flex-wrap: wrap;
+  }
+
+  .livro:has(.pagina-direita--semana) .semana__nome,
+  .livro:has(.pagina-direita--semana) .semana__numero {
+    flex: 0 0 auto;
+  }
+
+  .livro:has(.pagina-direita--semana) .semana__feriado {
+    flex: 0 0 100%;
+    margin-top: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .livro:has(.pagina-direita--semana) .pagina-direita--semana > .postits {
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
 }
