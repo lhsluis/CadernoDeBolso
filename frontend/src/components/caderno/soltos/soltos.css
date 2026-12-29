@@ -275,3 +275,24 @@
 .caderno-real .pagina-direita--semana > .pagina-direita__area:has(.soltos--modo) {
   z-index: auto;
 }
+
+/* Celular deitado (mesma faixa do mesa.css): a barra do modo cabe numa linha só, com alvos de 44 px.
+   Em telas de 568 px a linha pode quebrar, sem cortar botões. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) and (max-width: 1023px) {
+  .soltos-barra {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-1);
+    padding: var(--espaco-1) var(--espaco-2);
+  }
+
+  .soltos-barra__linha {
+    display: contents;
+  }
+
+  .soltos-barra__botao,
+  .soltos-barra__fechar {
+    min-height: 44px;
+  }
+}

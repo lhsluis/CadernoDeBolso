@@ -388,6 +388,15 @@ async function centroDe(locator: Locator): Promise<{ x: number; y: number }> {
 
 /** Ponto dentro da página direita que não cai em nenhum bloco menor (o papel vazio dela). */
 async function papelVazioDaDireita(page: Page, doAlto = false): Promise<{ x: number; y: number }> {
+  // A página entra com animação: espera a caixa parar antes de procurar o papel vazio.
+  await expect
+    .poll(async () => {
+      const a = await page.locator('.caderno-real [data-soltos-regiao="pagina-direita"]').first().boundingBox();
+      await page.waitForTimeout(120);
+      const b = await page.locator('.caderno-real [data-soltos-regiao="pagina-direita"]').first().boundingBox();
+      return a && b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+    }, { timeout: 8000 })
+    .toBe(true);
   const ponto = await page.evaluate((doAlto: boolean) => {
     const pagina = document.querySelector<HTMLElement>('.caderno-real [data-soltos-regiao="pagina-direita"]');
     if (!pagina) return null;
@@ -499,7 +508,8 @@ test('pelo teclado, a seta passa da grade do mês para a página direita', async
   await abrirEstavel(page, 'mes', DATA_DIREITA);
   await entrarNoModo(page);
   await alcas(page).first().focus();
-  for (let i = 0; i < 25; i += 1) await page.keyboard.press('Shift+ArrowRight');
+  // Cada seta gera uma gravação: poucas setas bastam para cruzar a dobra (o limite é de escritas por minuto na conta).
+  for (let i = 0; i < 8; i += 1) await page.keyboard.press('Shift+ArrowRight');
   await expect.poll(async () => (await paginaNoServidor(page, 'mes', DATA_DIREITA))[0]?.regiao).toBe('pagina-direita');
 });
 
@@ -565,4 +575,54 @@ test('Semana deitada (celular): o adesivo da página direita aparece na metade d
   await page.waitForTimeout(400);
   expect(JSON.stringify((await paginaNoServidor(page, 'semana', SEMANA))[0])).toBe(gravado);
   expect(await page.evaluate(() => Number.isFinite(window.innerWidth))).toBe(true);
+});
+
+test('tocar num adesivo só seleciona: nenhum PATCH; cancelar o ponteiro volta à origem sem gravar', async ({ pagina: page }, info) => {
+  test.skip(info.project.name !== 'soltos-computador', 'toque e cancelamento: um projeto só');
+  const data = '2027-11-24';
+  await limparPagina(page, 'mes', data);
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'mes', data, emoji: '🍀', regiao: 'mes-grade', x: 0.3, y: 0.6 });
+  await abrirEstavel(page, 'mes', data);
+  await entrarNoModo(page);
+  const gravacoes: string[] = [];
+  page.on('request', (pedido) => {
+    if (pedido.method() === 'PATCH' && pedido.url().includes('/page-stickers')) gravacoes.push(pedido.url());
+  });
+
+  // Toque sem movimento: seleciona, não grava.
+  const centro = await centroDe(alcas(page).first());
+  await page.mouse.click(centro.x, centro.y);
+  await page.waitForTimeout(400);
+  expect(gravacoes).toEqual([]);
+  const antes = JSON.stringify((await paginaNoServidor(page, 'mes', data))[0]);
+
+  // Arrasta um pouco e cancela: a prévia some, a posição não muda e nada é gravado.
+  await page.mouse.move(centro.x, centro.y);
+  await page.mouse.down();
+  await page.mouse.move(centro.x + 80, centro.y + 60, { steps: 6 });
+  await expect(page.locator('.soltos--arrasto .soltos__visual')).toHaveCount(1);
+  await alcas(page).first().dispatchEvent('pointercancel', { pointerId: 1, bubbles: true });
+  await expect(page.locator('.soltos--arrasto .soltos__visual')).toHaveCount(0);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  expect(gravacoes).toEqual([]);
+  expect(JSON.stringify((await paginaNoServidor(page, 'mes', data))[0])).toBe(antes);
+});
+
+test('celular deitado: a barra do modo cabe numa linha (44 px por botão) em 667x375 e 844x390', async ({ pagina: page }, info) => {
+  test.skip(info.project.name !== 'soltos-celular', 'deitado: um projeto só, a largura é trocada aqui');
+  const data = '2027-11-25';
+  await limparPagina(page, 'dia', data);
+  for (const [largura, altura] of [[667, 375], [844, 390]] as const) {
+    await page.setViewportSize({ width: largura, height: altura });
+    await abrirEstavel(page, 'dia', data);
+    await entrarNoModo(page);
+    const barra = await page.locator('.soltos-barra').first().boundingBox();
+    expect(barra).not.toBeNull();
+    expect(barra!.height).toBeLessThanOrEqual(70);
+    const botoes = await page.locator('.soltos-barra button:visible').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    for (const altoBotao of botoes) expect(altoBotao).toBeGreaterThanOrEqual(43.5);
+    if (PASTA_DIREITA) await page.screenshot({ path: `${PASTA_DIREITA}/barra-deitado-${largura}x${altura}.png` });
+    await page.getByRole('button', { name: 'Pronto', exact: true }).click();
+  }
 });

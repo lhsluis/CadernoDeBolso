@@ -24,6 +24,9 @@ interface Arrasto {
   ponteiro: number;
   deslocX: number;
   deslocY: number;
+  /** Ponto onde o ponteiro foi pressionado: só conta como arraste depois de sair dele (3 px). */
+  inicioX: number;
+  inicioY: number;
   moveu: boolean;
 }
 
@@ -105,7 +108,7 @@ export function CamadasSoltos({ soltos }: CamadasSoltosProps) {
     const r = alca.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    arrasto.current = { id: item.id, ponteiro: evento.pointerId, deslocX: evento.clientX - cx, deslocY: evento.clientY - cy, moveu: false };
+    arrasto.current = { id: item.id, ponteiro: evento.pointerId, deslocX: evento.clientX - cx, deslocY: evento.clientY - cy, inicioX: evento.clientX, inicioY: evento.clientY, moveu: false };
     ultimoY.current = evento.clientY;
     setEmArrasto(true);
     setPrevia({ id: item.id, x: cx, y: cy });
@@ -114,7 +117,7 @@ export function CamadasSoltos({ soltos }: CamadasSoltosProps) {
   function arrastar(evento: PointerEvent<HTMLSpanElement>) {
     const atual = arrasto.current;
     if (!atual || atual.ponteiro !== evento.pointerId) return;
-    if (Math.hypot(evento.clientX - atual.deslocX, evento.clientY - atual.deslocY) > 0) atual.moveu = true;
+    if (!atual.moveu && Math.hypot(evento.clientX - atual.inicioX, evento.clientY - atual.inicioY) > 3) atual.moveu = true;
     ultimoY.current = evento.clientY;
     setPrevia({ id: atual.id, x: evento.clientX - atual.deslocX, y: evento.clientY - atual.deslocY });
   }
