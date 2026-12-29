@@ -14,7 +14,7 @@ Status em 2026-12-29:
 - Fase 6 em andamento: publicado no GitHub, com README com imagens, instalação com Docker testada em cópia limpa e testes automáticos passando; faltam o domínio e o deploy no Synology real.
 - Fase 7 concluída: lembretes por push, sino de notificações, feriados, adesivos soltos na página e impressão em PDF.
 - "Depois da v1" segue planejado.
-- Testes de hoje: 336 do servidor e 286 do site, todos passando. O teste de navegador completo ainda vai rodar no fim.
+- Testes de hoje: 336 do servidor e 286 do site, todos passando.
 
 ## Decisões vigentes
 
@@ -29,7 +29,7 @@ Status em 2026-12-29:
 
 - [x] Git iniciado no repositório
 - [x] Arquivos de repositório: .gitignore, .gitattributes e .editorconfig
-- [x] ROADMAP.md e roadmap.html, painel de evolução autocontido,
+- [x] ROADMAP.md e roadmap.html, painel de evolução autocontido
 - [x] README.md com o estado atual do projeto
 - [x] Esqueleto do backend: Flask, SQLAlchemy, Alembic e Pydantic, com camadas routes, services e domain
 - [x] Esqueleto do frontend: React, Vite e TypeScript, com CSS próprio

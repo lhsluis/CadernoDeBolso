@@ -33,9 +33,16 @@ function TelaComputador() {
           <span className="mapa__mais">
             +<Chamada n={4} />
           </span>
+          <span className="mapa__botao mapa__botao--sino" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M8 2.2a4 4 0 0 0-4 4V9L2.8 11h10.4L12 9V6.2a4 4 0 0 0-4-4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+              <path d="M6.6 13a1.4 1.4 0 0 0 2.8 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <Chamada n={5} />
+          </span>
           <span className="mapa__botao">
             {ROTULOS.conta}
-            <Chamada n={5} />
+            <Chamada n={6} />
           </span>
         </div>
       </div>
@@ -55,12 +62,12 @@ function TelaComputador() {
             <span className="mapa__item mapa__item--verde" />
             <span className="mapa__item mapa__item--lavanda" />
             <span className="mapa__item mapa__item--pessego" />
-            <Chamada n={7} />
+            <Chamada n={8} />
           </div>
           <div className="mapa__postits">
             <span className="mapa__postit mapa__postit--manteiga" />
             <span className="mapa__postit mapa__postit--rosa" />
-            <Chamada n={8} />
+            <Chamada n={9} />
           </div>
         </div>
         <div className="mapa__abas">
@@ -68,7 +75,7 @@ function TelaComputador() {
           <span className="mapa__aba mapa__aba--ceu" />
           <span className="mapa__aba mapa__aba--pessego" />
           <span className="mapa__aba mapa__aba--lavanda" />
-          <Chamada n={6} />
+          <Chamada n={7} />
         </div>
       </div>
     </div>
@@ -94,9 +101,16 @@ function TelaCelular() {
             </svg>
             <Chamada n={1} />
           </span>
+<span className="mapa__botao mapa__botao--sino" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M8 2.2a4 4 0 0 0-4 4V9L2.8 11h10.4L12 9V6.2a4 4 0 0 0-4-4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+              <path d="M6.6 13a1.4 1.4 0 0 0 2.8 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <Chamada n={5} />
+          </span>
           <span className="mapa__botao">
             {ROTULOS.conta}
-            <Chamada n={5} />
+            <Chamada n={6} />
           </span>
         </span>
       </div>
@@ -105,7 +119,7 @@ function TelaCelular() {
         <span className="mapa__aba mapa__aba--ceu mapa__aba--ativa" />
         <span className="mapa__aba mapa__aba--pessego" />
         <span className="mapa__aba mapa__aba--lavanda" />
-        <Chamada n={6} />
+        <Chamada n={7} />
       </div>
       <div className="mapa__pagina mapa__pagina--celular">
         <span className="mapa__linha mapa__linha--titulo" />
@@ -117,11 +131,11 @@ function TelaCelular() {
         <div className="mapa__lista">
           <span className="mapa__item mapa__item--lavanda" />
           <span className="mapa__item mapa__item--verde" />
-          <Chamada n={7} />
+          <Chamada n={8} />
         </div>
         <div className="mapa__postits">
           <span className="mapa__postit mapa__postit--manteiga" />
-          <Chamada n={8} />
+          <Chamada n={9} />
         </div>
       </div>
       <div className="mapa__rodape-celular">
@@ -145,10 +159,11 @@ const LEGENDA = [
   { n: 2, nome: ROTULOS.hoje, texto: 'volta ao dia de hoje.' },
   { n: 3, nome: `${ROTULOS.ano}, ${ROTULOS.mes}, ${ROTULOS.semana}, ${ROTULOS.dia}`, texto: 'as visões do planner.' },
   { n: 4, nome: '+ rosa', texto: `cria uma atividade (${ROTULOS.novaTarefa}).` },
-  { n: 5, nome: ROTULOS.conta, texto: `menu com ${ROTULOS.perfil}, ${ROTULOS.categorias} e ${ROTULOS.sair}.` },
-  { n: 6, nome: 'Abas dos meses', texto: 'pulam de mês com um toque.' },
-  { n: 7, nome: 'Linha do dia', texto: 'as atividades; a caixinha marca como feita.' },
-  { n: 8, nome: ROTULOS.postIts, texto: 'notas do dia e da semana.' },
+  { n: 5, nome: 'Sino', texto: 'reúne os avisos dos lembretes; o número mostra quantos ainda não foram lidos.' },
+  { n: 6, nome: ROTULOS.conta, texto: `menu com ${ROTULOS.perfil}, ${ROTULOS.categorias} e ${ROTULOS.sair}.` },
+  { n: 7, nome: 'Abas dos meses', texto: 'pulam de mês com um toque.' },
+  { n: 8, nome: 'Linha do dia', texto: 'as atividades; a caixinha marca como feita.' },
+  { n: 9, nome: ROTULOS.postIts, texto: 'notas do dia e da semana.' },
 ];
 
 /**
