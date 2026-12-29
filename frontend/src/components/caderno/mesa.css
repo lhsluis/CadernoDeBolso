@@ -542,6 +542,18 @@ html:has(.amostra) {
     display: contents;
   }
 
+  /* Área dos adesivos da página direita (soltos.css): sem caixa na grade, ocupa a metade direita do caderno. */
+  .livro:has(.pagina-direita--semana) .livro__paginas {
+    isolation: isolate;
+  }
+
+  .livro:has(.pagina-direita--semana) .pagina-direita__area {
+    left: 50%;
+    right: 0;
+    top: 0;
+    bottom: 0;
+  }
+
   .livro:has(.pagina-direita--semana) .livro__lombada,
   .livro:has(.pagina-direita--semana) .livro__fita {
     display: none;

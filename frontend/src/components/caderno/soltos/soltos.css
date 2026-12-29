@@ -250,10 +250,28 @@
 .soltos--arrasto {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 10000;
   pointer-events: none;
 }
 
 .soltos__visual--oculto {
   visibility: hidden;
+}
+
+/* Semana: a página direita tem uma área própria para os adesivos (a região "pagina-direita"). No computador e no
+   retrato, ela cobre a página direita inteira. No celular deitado, a página vira grade (sem caixa): mesa.css põe a área
+   na metade direita do caderno. */
+.caderno-real .pagina-direita--semana {
+  position: relative;
+}
+
+.caderno-real .pagina-direita--semana > .pagina-direita__area {
+  position: absolute;
+  inset: 0;
+  /* Fora do modo, os adesivos ficam atrás do texto; no modo, a área sobe e as alças ficam por cima. */
+  z-index: -1;
+}
+
+.caderno-real .pagina-direita--semana > .pagina-direita__area:has(.soltos--modo) {
+  z-index: auto;
 }

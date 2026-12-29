@@ -55,7 +55,7 @@ export function PaginaDireita(props: PaginaDireitaProps) {
   const { semana, titulo, contagem } = props;
   if (semana) {
     return (
-      <div className="pagina-direita pagina-direita--semana" data-soltos-regiao="pagina-direita">
+      <div className="pagina-direita pagina-direita--semana">
         {/* Sem repetir a faixa da semana: a paisagem continua no alto, na mesma altura da esquerda, sem a casa.
             A linha do título fica invisível, só para ocupar o mesmo espaço e alinhar as colunas. */}
         <header className="pagina__cabecalho pagina__cabecalho--espelho" aria-hidden="true">
@@ -78,6 +78,8 @@ export function PaginaDireita(props: PaginaDireitaProps) {
           onMover={props.onMoverNaSemana}
         />
         <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} />
+        {/* Área da página direita para os adesivos soltos: uma caixa real mesmo onde a página some na grade (deitado). */}
+        <span className="pagina-direita__area" data-soltos-regiao="pagina-direita" aria-hidden="true" />
       </div>
     );
   }

@@ -387,15 +387,17 @@ async function centroDe(locator: Locator): Promise<{ x: number; y: number }> {
 }
 
 /** Ponto dentro da página direita que não cai em nenhum bloco menor (o papel vazio dela). */
-async function papelVazioDaDireita(page: Page): Promise<{ x: number; y: number }> {
-  const ponto = await page.evaluate(() => {
+async function papelVazioDaDireita(page: Page, doAlto = false): Promise<{ x: number; y: number }> {
+  const ponto = await page.evaluate((doAlto: boolean) => {
     const pagina = document.querySelector<HTMLElement>('.caderno-real [data-soltos-regiao="pagina-direita"]');
     if (!pagina) return null;
     const r = pagina.getBoundingClientRect();
     const blocos = Array.from(document.querySelectorAll<HTMLElement>('.caderno-real [data-soltos-regiao]'))
       .filter((el) => el !== pagina)
       .map((el) => el.getBoundingClientRect());
-    for (let fy = 0.92; fy >= 0.08; fy -= 0.04) {
+    // De baixo para cima (padrão) ou de cima para baixo (quando a borda de baixo rola a página no celular).
+    const linhas = doAlto ? [0.04, 0.08, 0.12, 0.16, 0.2] : [0.92, 0.88, 0.84, 0.8, 0.76, 0.72, 0.68, 0.64, 0.6, 0.56, 0.52, 0.48, 0.44, 0.4, 0.36, 0.32, 0.28, 0.24, 0.2, 0.16, 0.12, 0.08];
+    for (const fy of linhas) {
       for (let fx = 0.9; fx >= 0.1; fx -= 0.04) {
         const x = r.left + r.width * fx;
         const y = r.top + r.height * fy;
@@ -404,7 +406,7 @@ async function papelVazioDaDireita(page: Page): Promise<{ x: number; y: number }
       }
     }
     return null;
-  });
+  }, doAlto);
   expect(ponto).not.toBeNull();
   return ponto!;
 }
@@ -520,4 +522,47 @@ test('no celular, arrastar até a borda de baixo rola a página; o adesivo é so
   await page.mouse.up();
   await expect.poll(async () => (await paginaNoServidor(page, 'dia', DATA_DIREITA)).length).toBe(1);
   if (PASTA_DIREITA) await page.screenshot({ path: `${PASTA_DIREITA}/dia-375-resultado.png` });
+});
+
+test('Semana deitada (celular): o adesivo da página direita aparece na metade direita, arrasta, recarrega e não muda ao girar a tela', async ({ pagina: page }, info) => {
+  test.skip(info.project.name !== 'soltos-celular', 'deitado: um projeto só, a largura é trocada aqui');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await limparPagina(page, 'semana', SEMANA);
+  await escrever(page, 'POST', '/page-stickers', { tipo: 'semana', data: SEMANA, emoji: '🌻', regiao: 'pagina-direita', x: 0.5, y: 0.3 });
+  await abrirEstavel(page, 'semana', SEMANA);
+  await entrarNoModo(page);
+  // A barra do modo fica grudada no topo: a página volta ao topo, com o adesivo abaixo dela.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  const area = await page.locator('[data-soltos-regiao="pagina-direita"]').first().boundingBox();
+  expect(area).not.toBeNull();
+  expect(area!.width).toBeGreaterThan(100);
+  expect(area!.height).toBeGreaterThan(100);
+  const visor = page.viewportSize()!;
+  expect(area!.x + area!.width).toBeLessThanOrEqual(visor.width + 1);
+  const ponto = await centroDe(alcas(page).first());
+  expect(ponto.x).toBeGreaterThan(area!.x);
+  if (PASTA_DIREITA) await page.screenshot({ path: `${PASTA_DIREITA}/semana-844x390-direita.png` });
+
+  // Arrasta dentro da área direita, recarrega e confere o mesmo lugar.
+  // Papel vazio da página direita (fora dos dias e dos post-its), longe da borda de baixo (ali a página rola sozinha).
+  const destino = await papelVazioDaDireita(page, true);
+  await arrastarConferindo(page, ponto, destino, 'semana-844x390');
+  await expect.poll(async () => (await paginaNoServidor(page, 'semana', SEMANA))[0]?.regiao).toBe('pagina-direita');
+  await abrirEstavel(page, 'semana', SEMANA);
+  await entrarNoModo(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  const depois = await centroDe(page.locator('[data-soltos-regiao="pagina-direita"] .soltos__alca').first());
+  expect(Math.abs(depois.x - destino.x)).toBeLessThan(4);
+  expect(Math.abs(depois.y - destino.y)).toBeLessThan(4);
+
+  // Girar a tela (retrato e de volta) não grava posição nova sozinho.
+  const gravado = JSON.stringify((await paginaNoServidor(page, 'semana', SEMANA))[0]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(400);
+  expect(JSON.stringify((await paginaNoServidor(page, 'semana', SEMANA))[0])).toBe(gravado);
+  expect(await page.evaluate(() => Number.isFinite(window.innerWidth))).toBe(true);
 });
