@@ -8,6 +8,22 @@
   --couro: #d6b48a;
   --couro-escuro: #b08a5e;
 
+  /* Medidas das abas dos meses e do caderno, compartilhadas: a altura mínima do papel cobre as doze abas.
+     Tablet (640 a 1023 px): abas absolutas à direita, a partir do topo. Computador (1024 px ou mais): abas
+     entre duas margens. */
+  --abas-quantidade: 12;
+  --abas-topo: 40px;
+  --aba-altura: 44px;
+  --abas-espaco: 4px;
+  --abas-margem: 44px;
+  --aba-minima: 40px;
+  --caderno-folga: 40px;
+  /* Abas em tablet: topo + doze abas + onze intervalos + folga embaixo. */
+  --caderno-minimo: calc(
+    var(--abas-topo) + var(--abas-quantidade) * var(--aba-altura) + (var(--abas-quantidade) - 1) * var(--abas-espaco) +
+      var(--caderno-folga)
+  );
+
   display: flex;
   flex-direction: column;
   position: relative;
@@ -206,6 +222,8 @@
 
   .livro__paginas {
     z-index: 2;
+    /* Papel com a altura das abas: a última aba fica sempre dentro da página. */
+    min-height: var(--caderno-minimo);
     padding: 10px;
     background-color: var(--capa);
     border-radius: var(--raio-lg);
@@ -219,12 +237,12 @@
 
   .abas {
     position: absolute;
-    top: 40px;
+    top: var(--abas-topo);
     right: 0;
     z-index: 1;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    gap: var(--abas-espaco);
     width: 58px;
     overflow: visible;
     padding: 0;
@@ -235,7 +253,7 @@
   .aba {
     width: 58px;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--aba-altura);
     padding: 0 0 0 18px;
     justify-content: center;
     border-radius: 0 var(--raio) var(--raio) 0;
@@ -293,10 +311,15 @@
 /* ---------- Computador: capa verde, duas páginas com lombada, fita de couro ---------- */
 
 @media (min-width: 1024px) {
+  /* Computador: o caderno ocupa a janela, mas nunca fica menor que as abas (a página rola se faltar altura). */
   .livro {
+    /* Computador: topo e base das abas com a mesma margem (a folga embaixo do papel é essa margem). */
+    --caderno-minimo: calc(
+      var(--abas-margem) * 2 + var(--abas-quantidade) * var(--aba-minima) + (var(--abas-quantidade) - 1) * var(--abas-espaco)
+    );
     padding-right: 0;
     flex: 1 1 0;
-    min-height: 0;
+    min-height: var(--caderno-minimo);
   }
 
   .livro__paginas {
@@ -304,7 +327,7 @@
     grid-template-rows: minmax(0, 1fr);
     gap: 0;
     flex: 1 1 0;
-    min-height: 0;
+    min-height: var(--caderno-minimo);
     height: auto;
     padding: 14px;
     border-radius: 18px;
@@ -371,16 +394,17 @@
   /* Abas nascem da borda do papel, por trás dele; a do mês atual sai mais para fora. */
   .abas {
     right: -64px;
-    top: 44px;
-    bottom: 44px;
+    top: var(--abas-margem);
+    bottom: var(--abas-margem);
     width: 76px;
     height: auto;
     justify-content: space-evenly;
+    gap: var(--abas-espaco);
   }
 
   .aba {
     width: 76px;
-    min-height: 40px;
+    min-height: var(--aba-minima);
     max-height: 60px;
     flex: 1 1 0;
     padding: 0 0 0 12px;
@@ -764,8 +788,8 @@
 .linha-dia__grade {
   position: relative;
   width: 100%;
-  /* Folga acima e abaixo: 23:00 e 05:00 também podem ficar no centro da área rolável. */
-  margin-block: 50dvh;
+  /* Pequena folga acima (00:00) e abaixo (24:00), para o rótulo não colar na borda da área de rolagem. */
+  margin-block: 8px;
 }
 
 .linha-dia__hora {

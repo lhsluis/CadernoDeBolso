@@ -79,6 +79,13 @@ export function centralizarNaTela(el: HTMLElement, suave: boolean): void {
       const centroVisivel = visFim > visTopo ? (visTopo + visFim) / 2 - area.top : interno.clientHeight / 2;
       const alvo = topoItem + el.offsetHeight / 2 - centroVisivel;
       interno.scrollTo({ top: alvo, behavior: comportamento });
+      // No começo ou no fim do dia o contêiner não chega ao centro. Se o item ficar atrás de uma barra da janela
+      // (no celular, a barra de visões), a janela rola só o que falta para ele aparecer inteiro.
+      const finalInterno = Math.min(Math.max(alvo, 0), interno.scrollHeight - interno.clientHeight);
+      const itemTopo = area.top + topoItem - finalInterno;
+      const itemFim = itemTopo + el.offsetHeight;
+      const ajuste = itemFim > barras.fim ? itemFim - barras.fim : itemTopo < barras.topo ? itemTopo - barras.topo : 0;
+      if (ajuste !== 0) window.scrollBy({ top: ajuste, behavior: comportamento });
       return;
     }
   }

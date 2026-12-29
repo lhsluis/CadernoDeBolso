@@ -238,7 +238,7 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
     "Nome definitivo: Caderno de Bolso (2026-12-28).",
     "Convite: código XXXX-XXXX-XXXX de uso único; vale 7 dias pela tela e 30 minutos pela linha de comando.",
     "Sessão de 30 dias.",
-    "Domínio: AINDA A DEFINIR (necessário para passkey, push e deploy)."
+    "Domínio: definido e em uso com HTTPS (2026-12-29). O endereço fica só no .env do servidor."
   ],
   "fases": [
     {
@@ -530,12 +530,16 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
           "status": "feito"
         },
         {
-          "texto": "App instalado e leitura offline testados num celular real (depende de HTTPS)",
+          "texto": "App instalado em aparelhos reais por HTTPS: celular (Galaxy S23) e tablet (iPad 8)",
+          "status": "feito"
+        },
+        {
+          "texto": "Leitura offline testada em aparelho real",
           "status": "pendente"
         },
         {
-          "texto": "Chave de acesso (passkey) testada em aparelho real (depende do domínio)",
-          "status": "pendente"
+          "texto": "Chave de acesso (passkey) testada em aparelho real: entrada com a digital no Galaxy S23",
+          "status": "feito"
         }
       ]
     },
@@ -577,11 +581,23 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
           "status": "feito"
         },
         {
-          "texto": "Definir o domínio",
-          "status": "pendente"
+          "texto": "Compose próprio para o Synology, sem limite de CPU",
+          "status": "feito"
         },
         {
-          "texto": "Deploy no Synology real, com backup agendado",
+          "texto": "Gravações por HTTPS corrigidas: a origem do pedido é conferida pelo cabeçalho Origin",
+          "status": "feito"
+        },
+        {
+          "texto": "Definir o domínio",
+          "status": "feito"
+        },
+        {
+          "texto": "Deploy no Synology real, com HTTPS (testado no navegador, no celular e no tablet)",
+          "status": "feito"
+        },
+        {
+          "texto": "Backup diário agendado no Synology real",
           "status": "pendente"
         }
       ]
@@ -780,7 +796,15 @@ footer{margin-top:44px;padding-top:14px;border-top:2px dotted var(--pontilhado);
     },
     {
       "data": "2026-12-29",
-      "texto": "Testes de hoje: 340 do servidor, 313 do site e 236 no navegador, todos passando"
+      "texto": "Testes de hoje: 350 do servidor, 313 do site e 236 no navegador, todos passando"
+    },
+    {
+      "data": "2026-12-29",
+      "texto": "Correção das gravações por HTTPS e compose próprio para o Synology"
+    },
+    {
+      "data": "2026-12-29",
+      "texto": "No ar no Synology real, com HTTPS: app instalado no Galaxy S23 e no iPad 8, e entrada com a digital no celular"
     }
   ]
 }

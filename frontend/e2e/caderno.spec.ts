@@ -356,6 +356,8 @@ test('caderno inteiro cabe na tela sem rolar a página (1024 a 2560 px)', async 
   ] as const) {
     await page.setViewportSize({ width: largura, height: altura });
     await abrir(page, 'mes', DIA_SEGUNDA);
+    // Espera a entrada do caderno (ela desloca 10 px enquanto roda): a medida é a da página em repouso.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
     const medidas = await page.evaluate(() => ({
       rolagem: document.documentElement.scrollHeight,
       altura: window.innerHeight,
@@ -478,6 +480,41 @@ async function esperarCentralizado(page: Page, id: string, tolerancia = 24) {
     .toBeLessThanOrEqual(tolerancia);
 }
 
+/** Verdadeiro quando o item inteiro cabe na área visível (contêiner interno ou janela, sem as barras). */
+async function itemInteiroVisivel(page: Page, id: string): Promise<boolean> {
+  return page.evaluate((idItem) => {
+    const el = document.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(idItem)}"]`);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    let topo = 0;
+    let fim = window.innerHeight;
+    for (const barra of Array.from(document.querySelectorAll<HTMLElement>('.caderno-topo, .abas, .visoes'))) {
+      const pos = getComputedStyle(barra).position;
+      const b = barra.getBoundingClientRect();
+      if ((pos !== 'fixed' && pos !== 'sticky') || b.height === 0) continue;
+      if (b.top > window.innerHeight / 2) fim = Math.min(fim, b.top);
+      else if (b.top <= 1 && b.bottom > 0) topo = Math.max(topo, b.bottom);
+    }
+    let area: HTMLElement | null = el.parentElement;
+    while (area && area !== document.body && area !== document.documentElement) {
+      const eixo = getComputedStyle(area).overflowY;
+      if ((eixo === 'auto' || eixo === 'scroll') && area.scrollHeight > area.clientHeight) break;
+      area = area.parentElement;
+    }
+    if (area && area !== document.body && area !== document.documentElement) {
+      const a = area.getBoundingClientRect();
+      topo = Math.max(topo, a.top);
+      fim = Math.min(fim, a.bottom);
+    }
+    return r.top >= topo - 1 && r.bottom <= fim + 1;
+  }, id);
+}
+
+/** Espera o item inteiro cair dentro da área visível (perto do começo ou do fim do dia ele não vai ao centro). */
+async function esperarInteiroVisivel(page: Page, id: string) {
+  await expect.poll(() => itemInteiroVisivel(page, id), { timeout: 5_000 }).toBe(true);
+}
+
 /** Verdadeiro quando o elemento no centro do item é o próprio item (nada da tela o cobre). */
 async function nadaCobreItem(page: Page, id: string): Promise<boolean> {
   return page.evaluate((idItem) => {
@@ -509,19 +546,28 @@ test.describe('busca centraliza o item (1366x768)', () => {
     await expect(page).toHaveURL(new RegExp(`visao=dia.*data=${DIA_BUSCA}|data=${DIA_BUSCA}.*visao=dia`));
     const id = `${criada.id}||${DIA_BUSCA}`;
     await expect(page.locator(`[data-item-id="${id}"]`)).toBeVisible();
-    await esperarCentralizado(page, id);
+    // 23:00 é o fim do dia: não tem como ir ao centro; o item precisa ficar inteiro na tela.
+    await esperarInteiroVisivel(page, id);
     await expect(page.locator(`[data-item-id="${id}"]`)).toHaveClass(/item-destaque/);
     await expect(page.locator(`[data-item-id="${id}"] button`).first()).toBeFocused();
     expect(await nadaCobreItem(page, id)).toBe(true);
     await capturar(page, 'busca-1366x768-23h.png');
   });
 
-  test('05:00 também fica no centro', async ({ pagina: page }) => {
+  test('12:00 (meio do dia) fica no centro', async ({ pagina: page }) => {
+    const dia = '2027-09-17';
+    const criada = (await escrever(page, 'POST', '/activities', atividadeCorpo({ title: 'Almoco Quartzo', date: dia, start_time: '12:00', end_time: '12:30' }))) as { id: number };
+    await abrir(page, 'mes', dia);
+    await buscarEAbrirResultado(page, 'Almoco Quartzo');
+    await esperarCentralizado(page, `${criada.id}||${dia}`);
+  });
+
+  test('05:00 (começo do dia) fica inteiro na tela, tão perto do centro quanto a rolagem permite', async ({ pagina: page }) => {
     const dia = '2027-09-15';
     const criada = (await escrever(page, 'POST', '/activities', atividadeCorpo({ title: 'Madrugada Rubi', date: dia, start_time: '05:00', end_time: '05:30' }))) as { id: number };
     await abrir(page, 'mes', dia);
     await buscarEAbrirResultado(page, 'Madrugada Rubi');
-    await esperarCentralizado(page, `${criada.id}||${dia}`);
+    await esperarInteiroVisivel(page, `${criada.id}||${dia}`);
   });
 
   test('sem hora, numa lista longa, centraliza na lista; clicar de novo centraliza outra vez', async ({ pagina: page }) => {
@@ -563,7 +609,7 @@ test.describe('busca centraliza o item (1366x768)', () => {
 });
 
 test.describe('busca centraliza o item (375x812)', () => {
-  test('23:00 e 05:00 ficam no centro da área visível no celular', async ({ pagina: page }) => {
+  test('23:00 e 05:00 ficam inteiros na área visível no celular', async ({ pagina: page }) => {
     // O contexto da fixture abre em 1366 px; aqui o celular é o tamanho da tela.
     await page.setViewportSize({ width: 375, height: 812 });
     const dia = '2027-09-18';
@@ -572,7 +618,7 @@ test.describe('busca centraliza o item (375x812)', () => {
     await abrir(page, 'mes', dia);
     await page.getByRole('button', { name: 'Buscar atividades' }).click();
     await buscarEAbrirResultado(page, 'Noite Safira');
-    await esperarCentralizado(page, `${tarde.id}||${dia}`, 32);
+    await esperarInteiroVisivel(page, `${tarde.id}||${dia}`);
     expect(await nadaCobreItem(page, `${tarde.id}||${dia}`)).toBe(true);
     await capturar(page, 'busca-375x812-23h.png');
 
@@ -580,7 +626,7 @@ test.describe('busca centraliza o item (375x812)', () => {
       await page.getByRole('button', { name: /Buscar atividades|Fechar busca/ }).click();
     }
     await buscarEAbrirResultado(page, 'Manha Safira');
-    await esperarCentralizado(page, `${cedo.id}||${dia}`, 32);
+    await esperarInteiroVisivel(page, `${cedo.id}||${dia}`);
     expect(await nadaCobreItem(page, `${cedo.id}||${dia}`)).toBe(true);
   });
 });

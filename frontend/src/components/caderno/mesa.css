@@ -335,9 +335,10 @@ html:has(.amostra) {
     overflow-x: clip;
   }
 
-  /* Recorta o que sai da tela (a fita) sem virar rolagem da página. */
+  /* Recorta só a largura (a fita); a altura não é recortada, para o caderno poder crescer e a página rolar. */
   .caderno-real {
-    overflow: clip;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   /* Margem direita maior: as abas dos meses saem da borda do caderno. */
@@ -559,24 +560,23 @@ html:has(.amostra) {
     display: none;
   }
 
-  /* Cabeçalho da página da esquerda (todas as visões): título e setas numa linha, faixa da estação ao lado. */
+  /* Cabeçalho da página da esquerda (todas as visões): a faixa da estação na largura toda, em cima;
+     depois título e setas numa linha, como no retrato. */
   .pagina-esquerda > .pagina__cabecalho {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 26%);
-    align-items: center;
-    gap: 0 var(--espaco-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-2);
     margin: 0 0 var(--espaco-3);
   }
 
   .pagina-esquerda > .pagina__cabecalho .ilustracao {
-    grid-column: 2;
-    grid-row: 1;
-    aspect-ratio: 13 / 4;
+    aspect-ratio: auto;
+    /* Faixa larga de 72 a 96 px: acompanha a altura da tela, para o título aparecer na primeira tela. */
+    height: clamp(72px, 20dvh, 96px);
   }
 
-  .pagina__cabecalho .pagina__linha-mes {
-    grid-column: 1;
-    grid-row: 1;
+  .pagina-esquerda > .pagina__cabecalho .ilustracao__imagem {
+    width: 100%;
   }
 
   .pagina__titulo {
@@ -589,10 +589,16 @@ html:has(.amostra) {
     grid-row: 1;
   }
 
+  /* Dias numa linha só: a linha dos dias (2) ocupa o que sobra do caderno; os post-its ficam embaixo (3). */
+  .livro:has(.pagina-direita--semana) .livro__paginas {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
   /* Os sete dias numa linha: a esquerda ocupa as quatro primeiras colunas, a direita as três seguintes. */
   .livro:has(.pagina-direita--semana) .semana > li {
     grid-row: 2;
     min-width: 0;
+    align-self: stretch;
   }
 
   .livro:has(.pagina-direita--semana) .semana__dia {
@@ -630,5 +636,35 @@ html:has(.amostra) {
   .livro:has(.pagina-direita--semana) .pagina-direita--semana > .postits {
     grid-column: 1 / -1;
     grid-row: 3;
+  }
+}
+
+/* Tablet (640 a 1023 px): na Semana, as páginas e as linhas dos dias esticam até o pé do papel, sem espaço vazio.
+   Só as páginas da Semana; as outras visões continuam como estão. A faixa deitada (acima) vence esta regra. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .livro__pagina:has(.visao-semana),
+  .livro__pagina:has(.pagina-direita--semana) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pagina-esquerda.visao-semana,
+  .pagina-direita--semana {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .visao-semana .semana,
+  .pagina-direita--semana .semana {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .visao-semana .semana__dia,
+  .pagina-direita--semana .semana__dia {
+    height: 100%;
+    min-height: 0;
   }
 }

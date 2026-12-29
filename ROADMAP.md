@@ -10,11 +10,11 @@ Status em 2026-12-29:
 - Fase 2 concluída: visual aprovado por você, componentes, cores, ilustrações, paisagens que mudam por estação e capa de caderno fechado na entrada. Telas conferidas em 375, 768, 1366 e 1920 px.
 - Fase 3 concluída: atividades, categorias, mês, dia, detalhe, post-its, adesivos, previsão do tempo com dicas e aviso para testar, tudo ligado ao banco real.
 - Fase 4 em andamento: semana, ano, repetição, arrastar, busca prontos; falta o seu teste nas telas reais.
-- Fase 5 em andamento: instalação como app, leitura offline e página de Ajuda prontas (testadas no computador, com simulação); faltam o teste no celular real e o teste da passkey em aparelho real.
-- Fase 6 em andamento: publicado no GitHub, com README com imagens, instalação com Docker testada em cópia limpa e testes automáticos passando; faltam o domínio e o deploy no Synology real.
+- Fase 5 em andamento: app instalado e funcionando no celular (Galaxy S23) e no tablet (iPad 8), e entrada com a digital (passkey) testada no celular; falta testar a leitura offline em aparelho real.
+- Fase 6 em andamento: publicado no GitHub e no ar no Synology real, com domínio e HTTPS; falta agendar o backup diário no NAS.
 - Fase 7 concluída: lembretes por push, sino de notificações, feriados, adesivos soltos na página e impressão em PDF.
 - "Depois da v1" segue planejado.
-- Testes de hoje: 340 do servidor, 313 do site e 236 no navegador, todos passando.
+- Testes de hoje: 350 do servidor, 313 do site e 236 no navegador, todos passando.
 
 ## Decisões vigentes
 
@@ -23,7 +23,7 @@ Status em 2026-12-29:
 - Nome definitivo: Caderno de Bolso (2026-12-28).
 - Convite: código XXXX-XXXX-XXXX de uso único; vale 7 dias pela tela e 30 minutos pela linha de comando.
 - Sessão de 30 dias.
-- Domínio: AINDA A DEFINIR (necessário para passkey, push e deploy).
+- Domínio: definido e em uso com HTTPS (2026-12-29). O endereço fica só no .env do servidor.
 
 ## Fase 0 · Fundação · concluída
 
@@ -104,8 +104,9 @@ Status em 2026-12-29:
 - [x] Telas da verificação em duas etapas no perfil e no login
 - [x] Chave de acesso (passkey) no servidor, com desafio de uso único
 - [x] Telas da chave de acesso no perfil e no login, testadas com leitor simulado do Chrome
-- [ ] App instalado e leitura offline testados num celular real (depende de HTTPS)
-- [ ] Chave de acesso (passkey) testada em aparelho real (depende do domínio)
+- [x] App instalado em aparelhos reais por HTTPS: celular (Galaxy S23) e tablet (iPad 8)
+- [ ] Leitura offline testada em aparelho real
+- [x] Chave de acesso (passkey) testada em aparelho real: entrada com a digital no Galaxy S23
 
 ## Fase 6 · Deploy · em andamento
 
@@ -117,8 +118,11 @@ Status em 2026-12-29:
 - [x] Instalação com Docker testada em cópia limpa
 - [x] Publicação no GitHub
 - [x] Testes automáticos do GitHub passando (testes e checagem de segredos)
-- [ ] Definir o domínio
-- [ ] Deploy no Synology real, com backup agendado
+- [x] Compose próprio para o Synology, sem limite de CPU
+- [x] Gravações por HTTPS corrigidas: a origem do pedido é conferida pelo cabeçalho Origin
+- [x] Definir o domínio
+- [x] Deploy no Synology real, com HTTPS (testado no navegador, no celular e no tablet)
+- [ ] Backup diário agendado no Synology real
 
 ## Fase 7 · Recursos novos · concluída
 
