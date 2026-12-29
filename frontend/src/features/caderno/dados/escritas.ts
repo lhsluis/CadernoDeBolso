@@ -42,6 +42,8 @@ export function escreverOtimista<C>(op: EscritaOtimista<C>): Promise<boolean> {
   const resultado = f.cauda.then(async () => {
     let ok = true;
     try {
+      // Sessão mudou enquanto a escrita esperava na fila: ela não sai com a conta nova.
+      if (geracaoSessaoOffline() !== sessao) throw new Error('sessao trocada');
       await op.enviar();
       f.confirmado = op.campos;
     } catch {
