@@ -1,3 +1,5 @@
+import { enderecoDeste } from '../features/lembretes/navegador';
+import { encerrarSessaoDeNotificacoes } from '../features/notificacoes/cache';
 import { clearCsrfToken, getJson, sendJson } from './client';
 import type {
   Capabilities,
@@ -49,7 +51,10 @@ export const authApi = {
 
   async logout(): Promise<void> {
     try {
-      await sendJson<void>('POST', '/auth/logout');
+      // Antes de sair, o servidor tira só o aparelho deste navegador da conta (sem ele, o lembrete iria para a conta anterior).
+      const endereco = await enderecoDeste();
+      await sendJson<void>('POST', '/auth/logout', endereco ? { endpoint: endereco } : undefined);
+      encerrarSessaoDeNotificacoes(); // a lista do sino não fica no aparelho depois de sair
     } finally {
       clearCsrfToken();
     }

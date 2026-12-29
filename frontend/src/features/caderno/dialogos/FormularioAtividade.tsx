@@ -1,5 +1,6 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../api/client';
+import { pushApi } from '../../../api/push';
 import type { AtividadeCorpo, Categoria } from '../../../api/types';
 import { PopoverCor } from '../../../components/cor/PopoverCor';
 import { CORES_PRONTAS } from '../../../components/cor/paleta';
@@ -7,6 +8,7 @@ import { Dialogo } from '../../../components/caderno/Dialogo';
 import { Adesivo } from '../../../components/caderno/adesivos/Adesivo';
 import { SeletorAdesivo } from '../../../components/caderno/adesivos/SeletorAdesivo';
 import { limitarCaracteres } from '../../../lib/textoCaracteres';
+import { lembretesEscolhidos, opcoesParaAtividade, valorCompativel } from '../../lembretes/opcoes';
 import { erroDoCampo, mensagemParaUsuario } from '../../../lib/apiErrors';
 import {
   corpoDoRascunho,
@@ -34,8 +36,11 @@ export interface FormularioAtividadeProps {
   onSalvarCor: (cor: string) => Promise<void>;
   onRemoverCor: (cor: string) => Promise<void>;
   /** Envia o corpo completo. Lança erro se o servidor recusar; o texto digitado continua na tela. */
-  onGuardar: (corpo: AtividadeCorpo) => Promise<void>;
+  /** Os lembretes (até dois, já compatíveis com o horário) vêm junto; undefined quando a função está desligada. */
+  onGuardar: (corpo: AtividadeCorpo, lembretes?: string[]) => Promise<void>;
   onFechar: () => void;
+  /** Chegou um lembrete com o formulário aberto: aviso discreto, sem fechar o formulário. */
+  avisoLembrete?: { aoAbrir: () => void };
 }
 
 function rascunhoInicial(modo: ModoEdicao, dataInicial: string): RascunhoAtividade {
@@ -63,6 +68,7 @@ export function FormularioAtividade({
   onRemoverCor,
   onGuardar,
   onFechar,
+  avisoLembrete,
 }: FormularioAtividadeProps) {
   const idBase = useId();
   const [r, setR] = useState<RascunhoAtividade>(() => rascunhoInicial(modo, dataInicial));
@@ -71,8 +77,41 @@ export function FormularioAtividade({
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [errosServidor, setErrosServidor] = useState<ErrosRascunho>({});
   const [escolhendoAdesivo, setEscolhendoAdesivo] = useState(false);
+  // Lembretes por push: só aparecem se o servidor tem a função ligada. Série e ocorrência usam a mesma série.
+  const idAtividade = modo.tipo === 'nova' ? null : modo.tipo === 'serie' ? modo.serie.id : modo.item.id;
+  const [lembretesAtivos, setLembretesAtivos] = useState(false);
+  const [avisos, setAvisos] = useState<string[]>(['', '']);
   const visiveis = camposVisiveis(modo);
+  const temHorario = r.horaInicio.trim() !== '';
+  const avisosEfetivos = avisos.map((valor) => valorCompativel(valor, temHorario));
   const erros: ErrosRascunho = { ...(tentou ? errosDoModo(r, modo) : {}), ...errosServidor };
+
+  useEffect(() => {
+    let cancelado = false;
+    pushApi
+      .configuracao()
+      .then(async (cfg) => {
+        if (cancelado || !cfg.lembretes_enabled) return;
+        setLembretesAtivos(true);
+        if (idAtividade !== null) {
+          const { leads } = await pushApi.lembretesDaAtividade(idAtividade);
+          if (!cancelado) setAvisos([leads[0] ?? '', leads[1] ?? '']);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, [idAtividade]);
+
+  const escolherAviso = (indice: number, valor: string) => {
+    setAvisos((anteriores) => {
+      const novo = [...anteriores];
+      novo[indice] = valor;
+      if (indice === 0 && valor === '') novo[1] = '';
+      return novo;
+    });
+  };
 
   const atualizar = (parcial: Partial<RascunhoAtividade>) => {
     setR((anterior) => ({ ...anterior, ...parcial }));
@@ -89,7 +128,7 @@ export function FormularioAtividade({
 
     setEnviando(true);
     try {
-      await onGuardar(corpoDoRascunho(r));
+      await onGuardar(corpoDoRascunho(r), lembretesAtivos ? lembretesEscolhidos(avisosEfetivos) : undefined);
     } catch (falha) {
       setEnviando(false);
       setErroGeral(mensagemParaUsuario(falha));
@@ -139,6 +178,14 @@ export function FormularioAtividade({
           </button>
         </header>
 
+        {avisoLembrete && (
+          <div className="lembrete-pendente" role="status">
+            <span>Chegou um lembrete. O que você escreveu continua aqui.</span>{' '}
+            <button type="button" className="nova__secundario" onClick={avisoLembrete.aoAbrir}>
+              Abrir lembrete
+            </button>
+          </div>
+        )}
         <div className="nova__campos">
           <label className="nova__campo nova__campo--largo">
             <span>Título</span>
@@ -366,6 +413,39 @@ export function FormularioAtividade({
             )}
             {erroDo('sticker')}
           </fieldset>
+
+          {lembretesAtivos && (
+            <fieldset className="nova__campo nova__campo--largo adesivo-form">
+              <legend>Lembrar</legend>
+              <div className="adesivo-form__linha">
+                <label className="lembretes-form__campo">
+                  <span>Primeiro aviso</span>
+                  <select className="nova__input" value={avisosEfetivos[0]} onChange={(e) => escolherAviso(0, e.target.value)}>
+                    {opcoesParaAtividade(temHorario).map((opcao) => (
+                      <option key={opcao.valor} value={opcao.valor}>
+                        {opcao.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {avisosEfetivos[0] !== '' && (
+                  <label className="lembretes-form__campo">
+                    <span>Segundo aviso</span>
+                    <select className="nova__input" value={avisosEfetivos[1]} onChange={(e) => escolherAviso(1, e.target.value)}>
+                      {opcoesParaAtividade(temHorario).map((opcao) => (
+                        <option key={opcao.valor} value={opcao.valor}>
+                          {opcao.rotulo}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              {(ehOcorrencia || repete) && (
+                <p className="texto-suave">{ehOcorrencia ? 'Vale para a série inteira.' : 'Vale para cada ocorrência da série.'}</p>
+              )}
+            </fieldset>
+          )}
 
           <label className="nova__campo nova__campo--largo">
             <span>Observação</span>

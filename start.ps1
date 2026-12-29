@@ -422,11 +422,17 @@ try {
     if (Test-Comando 'pwsh') { $shell = 'pwsh' }
     Write-Info "Usando o shell: $shell"
 
+    # Lembretes por push no localhost usam o contato VAPID de teste abaixo. Ele não foi verificado com os serviços
+    # de push (eles podem recusar um contato que não é de verdade, e isso só afeta a entrega dos avisos, não o caderno).
+    # Para trocar, defina a variável de ambiente VAPID_SUBJECT antes de rodar o start.ps1 (ex.: mailto:voce@seudominio.exemplo).
     $apiScript = @(
         "`$Host.UI.RawUI.WindowTitle = 'Caderno de Bolso - API'",
         "Set-Location -LiteralPath $(Quote-Ps $BackendDir)",
         "& $(Quote-Ps $VenvActivate)",
-        "& $(Quote-Ps $VenvPy) -m flask run --host 127.0.0.1 --port $ApiPort --reload --no-debugger"
+        "# Lembretes por push ligados por padrão no localhost (contexto seguro). Contato neutro; troque se quiser.",
+        "if (-not $env:PUSH_NOTIFICATIONS) { $env:PUSH_NOTIFICATIONS = 'true' }",
+        "if (-not $env:VAPID_SUBJECT) { $env:VAPID_SUBJECT = 'mailto:dev@example.com' }",
+        "& $(Quote-Ps $VenvPy) servir_dev.py --host 127.0.0.1 --port $ApiPort"
     ) -join "`n"
 
     $webScript = @(

@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 // Porta do Flask de teste. Padrão 5055; E2E_PORT permite trocar se estiver ocupada.
 const PORTA = Number(process.env.E2E_PORT ?? 5055);
+// Lembretes por push (sino e Lembrar) rodam por padrão: E2E_PUSH=0 desliga a inscrição simulada.
+if (process.env.E2E_PUSH === undefined) process.env.E2E_PUSH = '1';
 
 // Os testes rodam contra o Flask real (backend/) servindo frontend/dist. Ver e2e/global-setup.ts.
 // Dois projetos, cada um com um IP de cliente próprio (X-Forwarded-For, só no ambiente de teste com
@@ -88,6 +90,28 @@ export default defineConfig({
       name: 'seguranca-celular',
       testMatch: /(seguranca|redefinicao)\.spec\.ts/,
       use: { viewport: { width: 375, height: 812 } },
+    },
+    {
+      // Sino de notificações sem push: contador, abrir e centralizar, dois avisos num item, apagar, marcar e limpar.
+      name: 'sino',
+      testMatch: /sino\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 } },
+    },
+    {
+      name: 'sino-celular',
+      testMatch: /sino\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 } },
+    },
+    {
+      // Lembretes por push (E2E_PUSH=1): inscrição simulada, aviso pelo CDP e clique no service worker.
+      name: 'lembretes',
+      testMatch: /lembretes\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.59' } },
+    },
+    {
+      name: 'lembretes-celular',
+      testMatch: /lembretes\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.159' } },
     },
     {
       // PWA: instalação, casca offline, leitura guardada, bloqueio ao salvar sem rede e limpeza ao sair.

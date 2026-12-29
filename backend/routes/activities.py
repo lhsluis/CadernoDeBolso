@@ -1,12 +1,13 @@
 """Atividades do caderno: séries, ocorrências, conclusão e busca. Tudo com login e posse por user_id."""
 
 from flask import Blueprint, jsonify, request
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from errors import VALIDATION_ERROR, ApiError
 from routes.planner_common import changes_of, parse_path_date, user_id, write_limit
 from schemas import ActivityCreate, ActivityUpdate, DoneIn, OccurrenceUpdate, parse_body, parse_date_range
 from services import activity_service as svc
+from services import push_service
 
 bp = Blueprint("activities", __name__, url_prefix="/api/v1/activities")
 SEARCH_MIN, SEARCH_MAX = 2, 60
@@ -51,6 +52,7 @@ def update_activity(activity_id: int):
     data = parse_body(ActivityUpdate)
     activity = svc.get_series(user_id(), activity_id)
     activity = svc.update_activity(user_id(), activity, changes_of(data))
+    push_service.after_change(current_user._get_current_object(), activity)
     return jsonify(svc.serialize_series(activity, user_id()))
 
 
@@ -70,7 +72,9 @@ def update_occurrence(activity_id: int, occurrence: str):
     occ = parse_path_date(occurrence)
     data = parse_body(OccurrenceUpdate)
     activity = svc.get_series(user_id(), activity_id)
-    return jsonify(svc.update_occurrence(user_id(), activity, occ, changes_of(data)))
+    item = svc.update_occurrence(user_id(), activity, occ, changes_of(data))
+    push_service.after_change(current_user._get_current_object(), activity)
+    return jsonify(item)
 
 
 @bp.delete("/<int:activity_id>/occurrences/<string:occurrence>")
@@ -80,6 +84,7 @@ def cancel_occurrence(activity_id: int, occurrence: str):
     occ = parse_path_date(occurrence)
     activity = svc.get_series(user_id(), activity_id)
     svc.cancel_occurrence(activity, occ)
+    push_service.after_change(current_user._get_current_object(), activity)
     return "", 204
 
 
@@ -90,4 +95,5 @@ def set_done(activity_id: int):
     data = parse_body(DoneIn)
     activity = svc.get_series(user_id(), activity_id)
     svc.set_done(activity, data.done, data.occurrence_date)
+    push_service.after_change(current_user._get_current_object(), activity)
     return "", 204

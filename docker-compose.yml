@@ -27,6 +27,15 @@ services:
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
       WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
       WEATHER_ENABLED: ${WEATHER_ENABLED:-true}
+      LEMBRETES: ${LEMBRETES:-true}
+      # Lembretes por push (opcional). Liga sozinho com VAPID_SUBJECT válido (mailto: ou https://).
+      # PUSH_NOTIFICATIONS vazia ou ausente = automático; false = desligado de propósito; true sem subject = desligado com aviso no log.
+      PUSH_NOTIFICATIONS: ${PUSH_NOTIFICATIONS:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      # Chave VAPID gerada na primeira subida, dentro do volume do banco (persiste entre atualizações).
+      VAPID_KEY_FILE: /data/banco/vapid_private.pem
+      PUSH_MAX_DEVICES: ${PUSH_MAX_DEVICES:-10}
       # Sem diretório pessoal para o usuário sem nome: alguns caminhos do Python olham o HOME.
       HOME: /tmp
     ports:

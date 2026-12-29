@@ -12,7 +12,7 @@
     "e2e": "npm run build && npm run e2e:rapido",
     "typecheck:e2e": "tsc -p tsconfig.e2e.json",
     "e2e:dev": "playwright test -c playwright.dev.config.ts",
-    "e2e:rapido": "playwright test --project=computador --project=caderno --project=celular --project=ajuda --project=ajuda-celular --project=pwa --project=pwa-atualizacao",
+    "e2e:rapido": "playwright test --project=computador --project=caderno --project=celular --project=ajuda --project=ajuda-celular --project=pwa --project=pwa-atualizacao --project=sino --project=sino-celular --project=lembretes --project=lembretes-celular",
     "capturas": "playwright test --project=capturas",
     "capturas:readme": "npm run build && node scripts/capturas-readme.mjs"
   },

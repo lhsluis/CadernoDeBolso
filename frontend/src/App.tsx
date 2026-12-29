@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { Outlet, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { GuestOnly } from './components/GuestOnly';
 import { Layout } from './components/Cabecalho';
 import { RequireAuth } from './components/RequireAuth';
@@ -10,6 +10,8 @@ import { ConvitesPage } from './features/convites/ConvitesPage';
 import { CadernoPage } from './features/caderno/CadernoPage';
 import { PerfilPage } from './features/perfil/PerfilPage';
 import { PwaAtualizacao } from './features/pwa/PwaAtualizacao';
+import { ouvirAberturaDeLembrete } from './features/lembretes/abrirLembrete';
+import { ouvirRenovacaoDeAparelho } from './features/lembretes/renovacao';
 import './App.css';
 
 // Página pública de amostra do caderno, carregada sob demanda e fora de RequireAuth.
@@ -28,6 +30,9 @@ function NaoEncontrado() {
 }
 
 export default function App() {
+  const navegar = useNavigate();
+  useEffect(() => ouvirRenovacaoDeAparelho(), []);
+  useEffect(() => ouvirAberturaDeLembrete((url) => navegar(url)), [navegar]);
   return (
     <>
     <Routes>

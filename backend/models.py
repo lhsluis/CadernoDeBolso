@@ -78,6 +78,10 @@ class User(UserMixin, Base):
     city_lat: Mapped[float | None] = mapped_column(Float, default=None)
     city_lon: Mapped[float | None] = mapped_column(Float, default=None)
     city_timezone: Mapped[str | None] = mapped_column(String(64), default=None)
+    # Fuso IANA do navegador (validado) usado para calcular os lembretes por push. Nulo = sem aparelho inscrito.
+    reminder_tz: Mapped[str | None] = mapped_column(String(64), default=None)
+    # Lembretes sem o conteúdo na tela bloqueada ("Você tem um lembrete").
+    reminder_hide_content: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     passkeys: Mapped[list["Passkey"]] = relationship(
@@ -341,3 +345,110 @@ class UserColor(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     color: Mapped[str] = mapped_column(String(7))
+
+
+# --- Lembretes por push (Web Push): aparelhos, avisos por atividade, entregas e lease do agendador ---
+
+
+class PushSubscription(Base):
+    """Aparelho inscrito (PushSubscription do navegador). endpoint é a URL do serviço de push, única no banco."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1024), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(255))
+    auth: Mapped[str] = mapped_column(String(64))
+    device_name: Mapped[str] = mapped_column(String(80), default="Aparelho", server_default="Aparelho")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class ActivityReminder(Base):
+    """Um aviso de uma atividade (lead: "at", "10m", ..., "day8", "eve20").
+
+    next_fire_at é o instante do PRÓXIMO aviso (UTC) já calculado; o agendador só olha esta coluna (indexada).
+    next_occurrence é a data original da ocorrência desse aviso.
+    """
+
+    __tablename__ = "activity_reminders"
+    __table_args__ = (
+        UniqueConstraint("activity_id", "lead", name="uq_activity_reminders_activity_lead"),
+        CheckConstraint(
+            "lead IN ('at','10m','30m','1h','1d','day8','eve20')", name="lead_valid"
+        ),
+        Index("ix_activity_reminders_next_fire", "next_fire_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    activity_id: Mapped[int] = mapped_column(ForeignKey("activities.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    lead: Mapped[str] = mapped_column(String(8))
+    next_fire_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    next_occurrence: Mapped[Day | None] = mapped_column(Date, default=None)
+    # Erros inesperados seguidos nesta linha (limite e espera crescente em services/reminder_scheduler.py).
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Próxima tentativa depois de um erro. next_fire_at continua sendo o instante do AVISO (não se mexe nele).
+    retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    # Instante do aviso já registrado no sino: evita registrar de novo (e recriar item apagado) na repetição.
+    sino_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
+class ReminderDelivery(Base):
+    """Registro de entrega: um aparelho, uma atividade, uma ocorrência e um aviso. Único no banco (no máximo uma vez)."""
+
+    __tablename__ = "reminder_deliveries"
+    __table_args__ = (
+        UniqueConstraint(
+            "subscription_id", "activity_id", "occurrence_date", "lead", name="uq_reminder_deliveries_once"
+        ),
+        Index("ix_reminder_deliveries_created", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subscription_id: Mapped[int] = mapped_column(
+        ForeignKey("push_subscriptions.id", ondelete="CASCADE"), index=True
+    )
+    activity_id: Mapped[int] = mapped_column(ForeignKey("activities.id", ondelete="CASCADE"))
+    occurrence_date: Mapped[Day] = mapped_column(Date)
+    lead: Mapped[str] = mapped_column(String(8))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class Notificacao(Base):
+    """Sino de notificações: um item por usuário e ocorrência (dois avisos da mesma ocorrência ficam num item).
+    Guarda um retrato da atividade no momento do aviso (título, dia, horário, cor), para o item não quebrar se a
+    atividade for movida ou apagada. Apagada a atividade, o item vai junto (cascata)."""
+
+    __tablename__ = "notificacoes"
+    __table_args__ = (
+        UniqueConstraint("user_id", "activity_id", "occurrence_date", name="uq_notificacoes_ocorrencia"),
+        Index("ix_notificacoes_user_fire", "user_id", "fire_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    activity_id: Mapped[int] = mapped_column(ForeignKey("activities.id", ondelete="CASCADE"), index=True)
+    occurrence_date: Mapped[Day] = mapped_column(Date)
+    day: Mapped[Day] = mapped_column(Date)
+    start_time: Mapped[str | None] = mapped_column(String(5), default=None)
+    title: Mapped[str] = mapped_column(String(120))
+    color: Mapped[str] = mapped_column(String(7), default="#a9c5a0", server_default="#a9c5a0")
+    # Atividade repetida (série): a ocorrência entra na URL do clique; item avulso não.
+    serie: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Antecedências já registradas neste item ("1h,10m"): o segundo aviso junta-se ao item sem duplicar.
+    avisos: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    fire_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class SchedulerLease(Base):
+    """Trava do agendador no banco: só um processo por vez entrega (vários workers ou CLI não duplicam)."""
+
+    __tablename__ = "scheduler_leases"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    owner: Mapped[str | None] = mapped_column(String(64), default=None)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)

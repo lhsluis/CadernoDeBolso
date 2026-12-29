@@ -4,6 +4,7 @@ import { BarraVisoes, BotaoHoje, type Visao } from '../../components/caderno/Bar
 import { BuscaAtividades } from './dialogos/BuscaAtividades';
 import type { AlvoBusca } from './useCentralizarItem';
 import { InstalarNoMenu } from '../pwa/InstalarNoMenu';
+import { SinoNotificacoes } from '../notificacoes/SinoNotificacoes';
 import './CadernoPage.css';
 
 export interface CabecalhoCadernoProps {
@@ -82,6 +83,8 @@ export function CabecalhoCaderno({
           mostrarHoje={false}
         />
       </div>
+
+      <SinoNotificacoes />
 
       <MenuConta admin={admin} onCategorias={onCategorias} feriadosLigados={feriadosLigados} onAlternarFeriados={onAlternarFeriados} hrefImprimir={hrefImprimir} onSair={onSair} />
     </header>

@@ -257,6 +257,20 @@ sudo docker logs --tail 50 caderno-de-bolso
 
 ---
 
+## 9. Lembretes e sino de notificações (opcional)
+
+O campo "Lembrar" e o sino funcionam sem nenhuma configuração extra. O envio para o celular ou o computador (lembretes por push) precisa de três coisas:
+
+1. **HTTPS no proxy do DSM** (seção 4). O navegador só aceita notificações em conexão segura.
+2. **Um contato do servidor** no `.env`: `VAPID_SUBJECT=mailto:operacao@seudominio.exemplo`. É um contato da operação, nunca o e-mail de uma pessoa usuária. Com ele preenchido, o envio liga sozinho. `PUSH_NOTIFICATIONS=false` desliga o envio de propósito.
+3. **A chave do servidor no volume do banco.** Na primeira subida, o app cria `dados/banco/vapid_private.pem` (permissão restrita). Ela identifica o servidor junto aos serviços de push. Se for perdida, os aparelhos param de receber e cada pessoa precisa ativar de novo em Perfil. Guarde uma cópia com os backups (seção 6).
+
+Cada pessoa ativa em **Perfil > Lembretes neste aparelho**. A permissão do navegador só é pedida quando a pessoa toca no botão.
+
+No iPhone, os lembretes só funcionam com o caderno instalado na **Tela de Início** (Compartilhar, Adicionar à Tela de Início), no iOS 16.4 ou mais novo.
+
+Para desligar tudo (campo "Lembrar", sino e agendador), use `LEMBRETES=false` e reinicie. Para ver se o agendador subiu, procure no log a linha "agendador de lembretes iniciado" (uma vez só).
+
 ## Resumo de segurança desta instalação
 
 - A porta 8090 fica presa ao `127.0.0.1` do NAS: só o proxy do DSM chega até ela.

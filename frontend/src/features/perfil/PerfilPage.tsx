@@ -8,6 +8,7 @@ import { CampoSenha } from '../../components/ui/CampoSenha';
 import { erroDoCampo, mensagemErro } from '../../lib/apiErrors';
 import { validarSenha } from '../../lib/senha';
 import { useAuth } from '../auth/AuthContext';
+import { LembretesAparelho } from '../lembretes/LembretesAparelho';
 import { MinhaCidade } from './MinhaCidade';
 import { SegurancaConta } from './SegurancaConta';
 
@@ -148,6 +149,8 @@ export function PerfilPage() {
       </section>
 
       <SegurancaConta />
+
+      <LembretesAparelho />
 
       <section className="papel folha" aria-labelledby="sair-titulo">
         <h2 id="sair-titulo" className="titulo-secao titulo-secao--menor">

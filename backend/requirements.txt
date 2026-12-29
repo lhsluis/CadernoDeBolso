@@ -30,3 +30,6 @@ cryptography==50.0.0
 # Passkeys (WebAuthn, login sem senha): py_webauthn. pyOpenSSL fixado na 26.5.1 (correção de segurança; compatível com cryptography 50)
 webauthn==2.7.1
 pyOpenSSL==26.5.1
+
+# Lembretes por push (Web Push, RFC 8291/8292): cifragem e VAPID. Versão fixada; auditada com pip-audit.
+pywebpush==2.5.0

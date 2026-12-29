@@ -475,3 +475,32 @@ class PasskeyRegisterVerifySchema(StrictModel):
 class PasskeyLoginVerifySchema(StrictModel):
     credential: dict[str, Any]
 
+
+# --- Lembretes por push -----------------------------------------------------------------
+
+
+class PushKeysIn(StrictModel):
+    p256dh: str = Field(min_length=1, max_length=255)
+    auth: str = Field(min_length=1, max_length=64)
+
+
+class PushSubscribeIn(StrictModel):
+    endpoint: str = Field(min_length=1, max_length=1024)
+    keys: PushKeysIn
+    timezone: str = Field(min_length=1, max_length=64)
+    device_name: str = Field(default="Aparelho", max_length=200)
+
+
+class PushEndpointIn(StrictModel):
+    endpoint: str = Field(default="", max_length=1024)
+
+
+class PushSettingsIn(StrictModel):
+    hide_content: bool
+
+
+class RemindersIn(StrictModel):
+    leads: list[str] = Field(default_factory=list, max_length=2)
+    # Fuso IANA do navegador: gravado ao salvar um lembrete (o sino não depende de aparelho inscrito).
+    timezone: str | None = Field(default=None, max_length=64)
+

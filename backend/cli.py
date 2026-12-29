@@ -102,7 +102,39 @@ def user_promote(email: str, revoke: bool) -> None:
     click.echo(f"{user.email} agora é administrador.")
 
 
+lembretes_cli = AppGroup("lembretes", help="Lembretes e sino de notificações.")
+
+
+@lembretes_cli.command("processar")
+@click.option("--agora", default=None, help="Instante ISO 8601 (ex.: 2027-03-10T16:00:00+00:00). Padrão: agora. Para testes.")
+def processar_lembretes(agora):
+    """Roda uma volta do agendador (avisos vencidos: sino e push). Com o servidor no ar, a trava evita duplicidade."""
+    import os
+    from datetime import datetime, timezone
+
+    from services import push_service, reminder_scheduler
+
+    instante = None
+    if agora:
+        try:
+            instante = datetime.fromisoformat(agora)
+        except ValueError:
+            raise click.BadParameter("use o formato ISO 8601, ex.: 2027-03-10T16:00:00+00:00", param_hint="--agora") from None
+        if instante.tzinfo is None:
+            instante = instante.replace(tzinfo=timezone.utc)
+    dono = f"cli-{os.getpid()}"
+    try:
+        resultado = reminder_scheduler.tick(dono, now=instante)
+    finally:
+        push_service.unlock(dono)  # o comando não deixa a trava presa: a próxima volta (ou o servidor) segue logo
+    if resultado is None:
+        click.echo("Outro processo está com o agendador (trava ocupada). Nada foi feito.")
+        return
+    click.echo(" ".join(f"{k}={v}" for k, v in resultado.items() if v))
+
+
 def register_cli(app: Flask) -> None:
     """Registra os grupos de comandos no `flask`."""
     app.cli.add_command(invite_cli)
     app.cli.add_command(user_cli)
+    app.cli.add_command(lembretes_cli)

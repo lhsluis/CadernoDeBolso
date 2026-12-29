@@ -218,9 +218,13 @@ test.describe('casca offline e leitura guardada', () => {
     await entrarNoCaderno(page, segundo.email, segundo.senha);
     await page.reload();
     await expect(page.getByText('Segredo do primeiro')).toHaveCount(0);
+    // Precondição: a leitura da segunda conta já foi guardada (ela é gravada depois que os dados chegam).
+    await expect.poll(async () => Object.keys((await leituraGuardada(page))?.itens ?? {}).length, { timeout: 15_000 }).toBeGreaterThan(0);
     const guardadoDoSegundo = await leituraGuardada(page);
     expect(JSON.stringify(guardadoDoSegundo ?? {})).not.toContain('Segredo do primeiro');
 
+    // Precondição: a página já é controlada pelo service worker (senão o recarregamento sem rede não vem da casca).
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15_000 });
     await ctx.setOffline(true);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Caderno de Bolso', exact: true })).toBeVisible();
@@ -397,7 +401,8 @@ test('proxy do Synology com o container parado (502/503/504 em HTML): usa a cóp
   await page.unroute('**/api/v1/**');
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(aviso).toHaveCount(0, { timeout: 10_000 });
-  // Respostas de erro esperadas aqui: o proxy com 503 em cada leitura, e o 401 de /auth/me do início (sem sessão no reload).
-  conferir(vig, ['401 /api/v1/auth/me', '503 /api/v1/auth/me', '503 /api/v1/activities', '503 /api/v1/notes', '503 /api/v1/page-stickers', '503 /api/v1/categories', '503 /api/v1/colors', '503 /api/v1/weather/forecast']);
+  // Respostas de erro esperadas aqui: o proxy com 503 em cada leitura, o 401 de /auth/me do início (sem sessão no reload),
+  // e o contador do sino, que falha em silêncio com o servidor fora (o contador só não atualiza).
+  conferir(vig, ['401 /api/v1/auth/me', '503 /api/v1/auth/me', '503 /api/v1/activities', '503 /api/v1/notes', '503 /api/v1/page-stickers', '503 /api/v1/categories', '503 /api/v1/colors', '503 /api/v1/weather/forecast', '503 /api/v1/notificacoes/contagem']);
   await ctx.close();
 });

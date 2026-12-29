@@ -1,0 +1,22 @@
+/* Seção "Lembretes neste aparelho" do Perfil: lista de aparelhos sem marcador, com "este aparelho" destacado. */
+.lembretes-lista {
+  margin: var(--espaco-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lembretes-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border-bottom: 1px dashed #e2d6b8;
+}
+
+.lembretes-aparelho__marca {
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}

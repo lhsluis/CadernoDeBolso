@@ -52,6 +52,15 @@ export default async function globalSetup(): Promise<void> {
     E2E_PYTHON: python,
   });
 
+  // Lembretes por push só no projeto lembretes (E2E_PUSH=1). Sem push real: o e2e simula a inscrição no navegador.
+  if (process.env.E2E_PUSH === '1') {
+    Object.assign(process.env, {
+      PUSH_NOTIFICATIONS: 'true',
+      VAPID_SUBJECT: 'mailto:e2e@example.com',
+      VAPID_KEY_FILE: path.join(tmp, 'vapid.pem'),
+    });
+  }
+
   cli(['db', 'upgrade']);
 
   // Um convite para o admin do computador e um para o usuário do celular.

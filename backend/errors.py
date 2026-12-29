@@ -48,6 +48,8 @@ PASSKEY_INVALID = "PASSKEY_INVALID"
 PASSKEY_ALREADY_REGISTERED = "PASSKEY_ALREADY_REGISTERED"
 WEATHER_UNAVAILABLE = "WEATHER_UNAVAILABLE"
 PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED"
+PUSH_UNAVAILABLE = "PUSH_UNAVAILABLE"
+PUSH_DEVICE_LIMIT = "PUSH_DEVICE_LIMIT"
 
 STATUS_BY_CODE = {
     UNAUTHENTICATED: 401,
@@ -85,6 +87,8 @@ STATUS_BY_CODE = {
     PASSKEY_INVALID: 400,
     PASSKEY_ALREADY_REGISTERED: 409,
     PASSWORD_CHANGE_REQUIRED: 403,
+    PUSH_UNAVAILABLE: 503,
+    PUSH_DEVICE_LIMIT: 409,
 }
 
 # Mensagens padrão em português (o que o usuário final vê).
@@ -124,6 +128,8 @@ DEFAULT_MESSAGES = {
     PASSKEY_INVALID: "Não foi possível verificar a passkey. Tente de novo.",
     PASSKEY_ALREADY_REGISTERED: "Esta passkey já está cadastrada.",
     PASSWORD_CHANGE_REQUIRED: "Troque a senha temporária antes de continuar.",
+    PUSH_UNAVAILABLE: "Lembretes por push indisponíveis neste servidor.",
+    PUSH_DEVICE_LIMIT: "Limite de aparelhos com lembretes atingido. Remova um aparelho para adicionar outro.",
 }
 
 

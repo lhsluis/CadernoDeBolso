@@ -67,4 +67,5 @@ CMD ["gunicorn", \
      "--timeout", "60", \
      "--graceful-timeout", "20", \
      "--access-logfile", "-", \
+     "--config", "gunicorn_conf.py", \
      "app:app"]

@@ -9,6 +9,9 @@ import { CamadasSoltos } from '../../components/caderno/soltos/CamadasSoltos';
 import { BarraAdesivosSoltos, EntradaAdesivos, EscolhaAdesivo } from '../../components/caderno/soltos/BarraAdesivosSoltos';
 import { useSairDaConta } from '../../components/conta/useSairDaConta';
 import { AvisoOffline } from '../../components/conexao/AvisoOffline';
+import { pushApi } from '../../api/push';
+import { notificacoesApi } from '../../api/notificacoes';
+import { fusoDoNavegador } from '../lembretes/navegador';
 import type { AtividadeCorpo, Nota } from '../../api/types';
 import { mensagemParaUsuario } from '../../lib/apiErrors';
 import { chaveData, dataPorExtenso, estacaoDoMes, NOMES_MESES, semanaDe, type DataCivil, type DiaCalendario, type InicioSemana } from '../../lib/calendario';
@@ -19,7 +22,7 @@ import { useCores } from './dados/useCores';
 import { useNotas } from './dados/useNotas';
 import { useAdesivosSoltos } from './dados/useAdesivosSoltos';
 import { usePrevisao } from './dados/usePrevisao';
-import { diferencaEmDias, somarDias } from './dados/rascunhoAtividade';
+import { diferencaEmDias, ehDataValida, somarDias } from './dados/rascunhoAtividade';
 import { estadoDaUrl, paramsDoEstado, type EstadoCaderno, type Visao } from './estadoUrl';
 import {
   chaveDe,
@@ -122,6 +125,41 @@ export function CadernoPage() {
   function irPara(parcial: Partial<EstadoCaderno>) {
     setParams(paramsDoEstado({ visao, data, ...parcial }));
   }
+
+  // Toque numa notificação de lembrete: abre o dia e centraliza a atividade (mesmo caminho da busca).
+  // A URL leva só o id, a ocorrência e o dia (nunca o título, que pode estar oculto na tela bloqueada).
+  // Com um diálogo aberto (texto talvez não salvo), não fecha nada: mostra "Abrir lembrete".
+  const chaveLembrete = params.get('lembrete');
+  const [lembretePendente, setLembretePendente] = useState<string | null>(null);
+  function abrirLembrete(chave: string) {
+    const [idTexto, ocorrencia = '', dia = ''] = chave.split('|');
+    setLembretePendente(null);
+    if (idTexto && ehDataValida(dia)) {
+      // Tocar no aviso marca o item do sino como lido (sem erro se não existir ou sem conexão).
+      if (/^\d+$/.test(idTexto)) {
+        notificacoesApi.marcarLidaPorOcorrencia(Number(idTexto), ocorrencia || dia).catch(() => undefined);
+      }
+      setAlvo({ id: `${idTexto}|${ocorrencia}|${dia}`, dia, titulo: '' });
+      irPara({ visao: 'dia', data: dia });
+    } else {
+      irPara({});
+    }
+  }
+  useEffect(() => {
+    if (chaveLembrete === null) return;
+    if (janela !== null) {
+      setLembretePendente(chaveLembrete);
+      return;
+    }
+    abrirLembrete(chaveLembrete);
+    // Dispara com a chegada de um lembrete na URL; o diálogo aberto é tratado pelo aviso acima.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveLembrete]);
+  // Diálogo fechado com um lembrete pendente: abre o lembrete (o aviso só existe com o diálogo aberto).
+  useEffect(() => {
+    if (lembretePendente !== null && janela === null) abrirLembrete(lembretePendente);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [janela, lembretePendente]);
 
   // Intervalos: a visão de ano, mês ou semana carrega a faixa inteira; a página da direita carrega o dia.
   const faixaEsq = visao === 'ano' ? faixaDoAno(civil.ano) : visao === 'mes' ? faixaDoMes(civil.ano, civil.mes, inicio) : visao === 'semana' ? faixaDaSemana(data, inicio) : faixaDoDia(data);
@@ -297,12 +335,26 @@ export function CadernoPage() {
     });
   }
 
-  async function guardarFormulario(corpo: AtividadeCorpo) {
+  async function guardarFormulario(corpo: AtividadeCorpo, lembretes?: string[]) {
     if (janela?.tipo !== 'formulario') return;
     const { modo } = janela;
-    if (modo.tipo === 'nova') await atEsq.criar(corpo);
-    else if (modo.tipo === 'serie') await atEsq.editarSerie(modo.serie, corpo);
-    else await atEsq.editarOcorrencia(modo.item, corpo);
+    let idAtividade: number;
+    if (modo.tipo === 'nova') idAtividade = await atEsq.criar(corpo);
+    else if (modo.tipo === 'serie') {
+      await atEsq.editarSerie(modo.serie, corpo);
+      idAtividade = modo.serie.id;
+    } else {
+      await atEsq.editarOcorrencia(modo.item, corpo);
+      idAtividade = modo.item.id;
+    }
+    // Atividade já salva: se o aviso falhar, a página avisa e não repete a criação.
+    if (lembretes !== undefined) {
+      try {
+        await pushApi.definirLembretes(idAtividade, lembretes, fusoDoNavegador());
+      } catch {
+        setAvisoLocal('A atividade foi salva, mas os lembretes não. Abra a atividade e escolha o aviso de novo.');
+      }
+    }
     setJanela(null);
     if (modo.tipo === 'nova' && corpo.date !== data) irPara({ data: corpo.date });
   }
@@ -534,6 +586,7 @@ export function CadernoPage() {
         <AvisoOffline />
         <BarraAdesivosSoltos soltos={soltos} />
         <p className="sr-only" aria-live="polite">{anuncioBusca}</p>
+
         {aviso && (
           <div className="caderno__aviso" role="alert">
             <p>{aviso.texto}</p>
@@ -576,6 +629,16 @@ export function CadernoPage() {
           }}
           onGuardar={guardarFormulario}
           onFechar={() => setJanela(null)}
+          avisoLembrete={
+            lembretePendente === null
+              ? undefined
+              : {
+                  aoAbrir: () => {
+                    setJanela(null);
+                    abrirLembrete(lembretePendente);
+                  },
+                }
+          }
         />
       )}
 

@@ -365,3 +365,24 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* Campos de Lembrar: sem borda própria (o quadro é o do Adesivo). */
+.lembretes-form__campo {
+  display: grid;
+  flex: 1 1 150px;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* Aviso de lembrete que chegou com um formulário aberto (abaixo do cabeçalho do formulário). */
+.lembrete-pendente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-3);
+  padding: var(--espaco-2) var(--espaco-3);
+  border-radius: var(--raio);
+  background: #fbe9e4;
+  color: #6b2d22;
+}

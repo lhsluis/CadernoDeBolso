@@ -1,3 +1,4 @@
+import { encerrarSessaoDeNotificacoes } from '../notificacoes/cache';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, setUnauthorizedHandler } from '../../api/client';
@@ -125,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (erro) {
       if (erro instanceof ApiError && erro.status === 401) {
         apagarLeituraOffline();
+        encerrarSessaoDeNotificacoes();
         setUser(null);
         setStatus('anonymous');
         return;
@@ -132,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw erro;
     }
     apagarLeituraOffline();
+    encerrarSessaoDeNotificacoes();
     setUser(null);
     setStatus('anonymous');
   }, []);

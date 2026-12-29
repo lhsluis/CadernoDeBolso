@@ -66,6 +66,7 @@ Body: `{first_name, last_name?, email, password, invite_code}`. Senha com 10 a 1
 Body: `{email, password}` → `200` usuário. Erro genérico `INVALID_CREDENTIALS`.
 
 ### `POST /auth/logout` → `204`
+Corpo opcional `{endpoint}`: o endereço de push deste navegador. O aparelho sai da conta (os lembretes não vão para a próxima pessoa).
 
 ### `GET /auth/me` → usuário
 ### `PATCH /auth/me` (`first_name`, `last_name`, `week_start`) → usuário
@@ -204,6 +205,60 @@ Dados do tempo por Open-Meteo.com. Sem chave. Atribuição exigida: "Dados do te
   - Só o nome da busca e coordenadas arredondadas a 2 casas saem do servidor.
 - Usuário em `/auth/me` traz `city: null | {name, region, country}`.
 - Desligada no servidor (`WEATHER_ENABLED=false`): busca, cidade e previsão respondem `503`.
+
+## Lembretes por push
+
+Só com `PUSH_NOTIFICATIONS=true` e `VAPID_SUBJECT` preenchido. Sem isso, `GET /push/config` responde `enabled: false` e as demais rotas respondem `503 PUSH_UNAVAILABLE`. Todas exigem login e CSRF (`X-CSRFToken`) nas escritas.
+
+### `GET /push/config` → `{enabled, public_key, hide_content, max_devices, max_leads}`
+`public_key` é a chave VAPID pública (base64url) para o navegador se inscrever. `null` quando desligado.
+
+### `PUT /push/settings` `{hide_content}` → configuração
+Liga ou desliga "ocultar o conteúdo na tela bloqueada" (o aviso vira "Você tem um lembrete").
+
+### `GET /push/devices` → `[{id, device_name, created_at, marca}]`
+Aparelhos da conta. `marca` é um resumo não reversível do endereço de push (12 caracteres); o front o usa para marcar "este aparelho".
+
+### `POST /push/devices` (120 por minuto) → `201 {id, device_name, created_at, marca}`
+Body: `{endpoint, keys: {p256dh, auth}, timezone, device_name}`. `timezone` é o fuso IANA do navegador (validado; usado para calcular o horário dos avisos). `endpoint` só aceita `https` e os hosts de `PUSH_ALLOWED_HOSTS` (padrão: Google, Mozilla, Apple e Microsoft), sem porta fora do padrão, sem credenciais e sem IP literal. Se o endereço já existia de outra conta, passa para esta conta.
+- Limite de `PUSH_MAX_DEVICES` aparelhos por conta (padrão 10): `409 PUSH_DEVICE_LIMIT`.
+
+### `DELETE /push/devices/{id}` → `204` (só aparelho da própria conta)
+
+### `POST /push/unsubscribe` `{endpoint}` → `204`
+Remove o aparelho deste navegador da conta. Idempotente. Usado antes de sair.
+
+### `POST /push/test` (6 por minuto) → `{enviados, falhas}`
+Envia um aviso de teste a todos os aparelhos da conta.
+
+### `GET /push/activities/{id}/reminders` → `{leads}`
+### `PUT /push/activities/{id}/reminders` `{leads}` → `{leads}` (120 por minuto)
+Avisos da atividade (vale para a série inteira). Até 2, sem repetir. `leads` aceitos:
+- com horário: `at` (na hora), `10m`, `30m`, `1h`, `1d` (um dia antes);
+- sem horário: `day8` (no dia, às 8h), `eve20` (na véspera, às 20h).
+Lista vazia remove os avisos. Tipo incompatível com o horário: `400 VALIDATION_ERROR`.
+
+Regras de entrega (servidor): ocorrência concluída ou cancelada não avisa; ocorrência movida avisa no novo horário; aviso atrasado em mais de 15 min é descartado. Cada aparelho recebe cada aviso no máximo uma vez: o registro de entrega é gravado antes do envio. `404`/`410` do serviço de push apagam o aparelho. Falha transitória (rede, tempo limite, `429`, `5xx`) é repetida na próxima volta do agendador (30 s), só enquanto o aviso ainda está na janela de 15 min, e os aparelhos que já receberam não recebem de novo. Recusa definitiva (outros `4xx`) não repete. Se o servidor cair no meio de um envio, o aviso desse aparelho pode se perder: a regra é "no máximo uma vez", não "sempre uma vez".
+O payload cifrado tem `t` (título ou texto oculto), `b` (horário), `id`, `occ` (ocorrência de série, vazio em item), `ant` (antecedência do aviso) e `dia`.
+
+Redefinir a senha (pelo administrador) ou trocá-la remove os aparelhos da conta.
+
+## Sino de notificações (lembretes)
+
+Funciona com ou sem push. Um item por usuário e ocorrência; dois avisos da mesma ocorrência ficam num item. Login e CSRF nas escritas. Leituras com 240 por minuto; escritas com 120 por minuto.
+
+- `GET /notificacoes?limite=20&cursor=<cursor>` → `{items, proximo, nao_lidas}`. `limite` de 1 a 50, ordenado por (fire_at, id), mais recente primeiro. `proximo` é o cursor composto (texto opaco) da página seguinte; devolva como veio. Item: `{id, activity_id, occurrence_date, day, start_time, title, color, serie, fire_at, minutes_ago, read}`. O retrato (título, dia, horário, cor) é do momento do aviso.
+- `GET /notificacoes/contagem` → `{nao_lidas}`.
+- `PUT /notificacoes/{id}/lida` → `204`.
+- `POST /notificacoes/lida-por-ocorrencia` `{activity_id, occurrence_date}` → `204` (tocar no aviso do celular).
+- `POST /notificacoes/marcar-todas-lidas` → `204`.
+- `DELETE /notificacoes/{id}` → `204`. `DELETE /notificacoes` → `204` (limpar).
+
+Limites: 200 itens por usuário (saem os mais antigos) e 30 dias de retenção. Apagar a atividade apaga os itens. Servidor parado na hora do aviso: o item entra no sino com o horário do aviso, quando o servidor voltar.
+
+`PUT /push/activities/{id}/reminders` aceita `timezone` (fuso IANA do navegador), gravado ao salvar o lembrete. `GET /push/config` traz `lembretes_enabled` (o campo "Lembrar" e o sino) e `enabled` (envio por push).
+
+Comando de operação: `flask lembretes processar [--agora AAAA-MM-DDTHH:MM:SS+00:00]` roda uma volta do agendador (com o relógio informado, para testes).
 
 ## Saúde
 

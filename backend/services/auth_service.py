@@ -16,7 +16,7 @@ from domain.clock import utc_now
 from errors import EMAIL_TAKEN, INVALID_CREDENTIALS, PASSWORD_CHANGE_REQUIRED, VALIDATION_ERROR, WRONG_PASSWORD, ApiError
 from extensions import db
 from models import User
-from services import invite_service
+from services import invite_service, push_service
 
 # Hash usado quando o e-mail não existe: mantém o tempo de resposta parecido
 # com o de um e-mail cadastrado, para não revelar quais contas existem.
@@ -129,6 +129,7 @@ def change_password(user: User, current_password: str, new_password: str) -> Non
         )
     user.password_hash = generate_password_hash(new_password)
     user.session_version += 1
+    push_service.forget_devices(user.id)  # aparelhos com lembrete saem: a conta mudou de senha
     if user.must_change_password:
         user.must_change_password = False
         user.temp_password_until = None
@@ -183,6 +184,7 @@ def reset_password_by_admin(user: User) -> str:
     temporaria = generate_temporary_password()
     user.password_hash = generate_password_hash(temporaria)
     user.session_version += 1
+    push_service.forget_devices(user.id)  # senha redefinida: os aparelhos desta conta deixam de receber lembretes
     user.must_change_password = True
     user.temp_password_until = utc_now() + timedelta(hours=TEMP_PASSWORD_HOURS)
     db.session.commit()

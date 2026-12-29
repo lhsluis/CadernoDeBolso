@@ -89,6 +89,30 @@ class Config:
     # Previsão do tempo (Open-Meteo). Desligada: busca, cidade e previsão respondem 503.
     WEATHER_ENABLED = _env_bool("WEATHER_ENABLED", True)
 
+    # Lembretes (sino de notificações e campo "Lembrar"): independentes do push. LEMBRETES=false desliga tudo.
+    LEMBRETES_ENABLED = _env_bool("LEMBRETES", True)
+    # Lembretes por push (Web Push). Ligados só com PUSH_NOTIFICATIONS=true E VAPID_SUBJECT preenchido
+    # (contato VAPID: "mailto:..." ou "https://...", nunca o e-mail de um usuário). Sem isso, a interface some.
+    VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "").strip()
+    _SUBJECT_VALIDO = VAPID_SUBJECT.startswith(("mailto:", "https://")) and len(VAPID_SUBJECT) > 10
+    # Sem PUSH_NOTIFICATIONS na variável: liga sozinha se houver VAPID_SUBJECT válido. PUSH_NOTIFICATIONS=true
+    # sem subject válido sobe com o recurso desligado (create_app avisa no log).
+    PUSH_NOTIFICATIONS = _env_bool("PUSH_NOTIFICATIONS", _SUBJECT_VALIDO)
+    PUSH_ENABLED = PUSH_NOTIFICATIONS and _SUBJECT_VALIDO
+    # Chave privada VAPID: PEM em VAPID_PRIVATE_KEY, ou arquivo em VAPID_KEY_FILE (gerado se não existir).
+    VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+    VAPID_KEY_FILE = os.environ.get("VAPID_KEY_FILE") or str(BASE_DIR / "instance" / "vapid_private.pem")
+    # Hosts aceitos para o endpoint de push (sufixo de domínio). Só estes recebem o POST (anti-SSRF).
+    PUSH_ALLOWED_HOSTS = _env_list(
+        "PUSH_ALLOWED_HOSTS",
+        "fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com,notify.windows.com",
+    )
+    PUSH_MAX_DEVICES = int(os.environ.get("PUSH_MAX_DEVICES") or "10")
+    # Intervalo do agendador em segundos (15 a 120). Só roda com PUSH_ENABLED e fora dos testes.
+    PUSH_TICK_SECONDS = int(os.environ.get("PUSH_TICK_SECONDS") or "30")
+    # PUSH_SCHEDULER=false: este processo não roda o agendador (ex.: um processo só para CLI ou testes manuais).
+    PUSH_SCHEDULER = _env_bool("PUSH_SCHEDULER", True)
+
     # Build da SPA (Vite). Se a pasta existir, a API também serve o front (ver app.py).
     FRONTEND_DIST = os.environ.get("FRONTEND_DIST") or str(DEFAULT_FRONTEND_DIST)
 
@@ -150,6 +174,12 @@ class TestingConfig(Config):
     WEBAUTHN_RP_ID = "localhost"
     WEBAUTHN_ORIGINS = ["http://localhost"]
     TOTP_MAX_FAILURES = 5
+    PUSH_NOTIFICATIONS = True
+    VAPID_SUBJECT = "mailto:testes@localhost"
+    PUSH_ENABLED = True
+    VAPID_KEY_FILE = ":memory:"  # chave efêmera: nunca escreve arquivo durante os testes
+    PUSH_ALLOWED_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com",
+                          "web.push.apple.com", "notify.windows.com"]
 
     @classmethod
     def validate(cls) -> None:

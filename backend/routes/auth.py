@@ -1,6 +1,6 @@
 """Rotas de autenticação: csrf, cadastro por convite, login, logout, perfil e senha."""
 
-from flask import Blueprint, Response, current_app, jsonify, session
+from flask import Blueprint, Response, current_app, jsonify, request, session
 from flask_login import current_user, login_required, logout_user
 from flask_wtf.csrf import generate_csrf
 from werkzeug.security import check_password_hash
@@ -21,7 +21,7 @@ from schemas import (
     TwoFactorSetupSchema,
     parse_body,
 )
-from services import auth_service, passkey_service, two_factor_service
+from services import auth_service, passkey_service, push_service, two_factor_service
 
 bp = Blueprint("auth", __name__, url_prefix="/api/v1/auth")
 
@@ -185,6 +185,10 @@ def passkey_login_verify():
 @bp.post("/logout")
 @login_required
 def logout():
+    # Corpo opcional {"endpoint": ...}: o front envia o endereço de push deste navegador para remover o aparelho.
+    data = request.get_json(silent=True) or {}
+    if isinstance(data, dict) and data.get("endpoint"):
+        push_service.remove_endpoint(current_user.id, data.get("endpoint"))
     logout_user()
     return "", 204
 

@@ -5,10 +5,70 @@
    Tablet e computador: uma faixa só, com a busca de largura moderada ao lado da marca. */
 .caderno-topo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
   align-items: center;
   gap: 6px;
   padding: 4px 12px 0;
+}
+
+/* Celular: UMA linha no cabeçalho: logo, Hoje, lupa, sino e Conta, com alvos de 44 px. Abaixo de ~480 px o nome
+   "Caderno de Bolso" some da vista (continua no h1, para leitor de tela). Testado em 320, 360 e 375. */
+@media (max-width: 639px) {
+  .caderno-topo {
+    grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+    align-items: center;
+    gap: 4px;
+  }
+
+  .caderno-topo__marca {
+    order: 1;
+  }
+
+  .caderno-topo__hoje {
+    order: 2;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .caderno-topo__lupa {
+    order: 3;
+  }
+
+  .caderno-topo .sino {
+    order: 4;
+  }
+
+  .caderno-topo .conta {
+    order: 5;
+  }
+
+  .caderno-topo__busca[data-aberta='true'] {
+    grid-column: 1 / -1;
+    order: 6;
+  }
+}
+
+/* Tablet: sino, Hoje, busca, visões e Conta cabem numa linha só; o nome da marca fica só para leitor de tela. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .caderno-topo__nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 479px) {
+  .caderno-topo__nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 /* Celular: a página começa logo abaixo da marca; a faixa dos meses fica curta (controles até 130 px). */

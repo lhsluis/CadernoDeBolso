@@ -31,6 +31,8 @@ Resumo em inglês no fim deste arquivo.
 - **Post-its e adesivos** nos dias, para anotar o que não cabe numa atividade.
 - **Adesivos soltos** colados em qualquer lugar da página (dia, semana, mês ou ano), com modo de edição próprio: arrastar, girar, tamanho e desfazer.
 - **Previsão do tempo** pela cidade escolhida (opcional, veja [Privacidade](#privacidade)).
+- **Lembretes e sino de notificações**: campo "Lembrar" na atividade (na hora, antes, ou no dia) e um sino no topo com os avisos que já chegaram. Funciona sem push.
+- **Lembretes por push** (opcional): avisos no celular ou computador, mesmo com o caderno fechado. Precisa de HTTPS.
 - **Contas por convite**: um administrador gera o convite; ninguém se cadastra sozinho.
 - **Administradores** para gerenciar convites e promover outras contas.
 - **Segurança da conta**: verificação em duas etapas (2FA) opcional, passkeys (login sem senha), troca de senha obrigatória quando alguém redefine a sua.
@@ -166,9 +168,25 @@ Valores vêm do arquivo `.env` (copiado de `.env.example`). Todos têm padrão, 
 | `WEBAUTHN_RP_ID` | vazio | Domínio do site, sem `https://` (ex.: `caderno.seudominio.exemplo`). Vazio: passkeys ficam indisponíveis. |
 | `WEBAUTHN_ORIGINS` | vazio | Origem completa, com `https://`. Mesmo domínio do acima. |
 | `WEATHER_ENABLED` | `true` | `false` desliga a previsão do tempo (consulta ao Open-Meteo). |
+| `LEMBRETES` | `true` | `false` desliga o campo "Lembrar", o sino e o agendador dos lembretes. |
+| `PUSH_NOTIFICATIONS` | vazio | Vazio liga sozinho quando `VAPID_SUBJECT` é válido. `false` desliga de propósito. `true` sem `VAPID_SUBJECT` válido sobe desligado, com aviso no log. |
+| `VAPID_SUBJECT` | vazio | Contato do servidor para os serviços de push: `mailto:` ou `https://` da operação. Nunca o e-mail de uma pessoa usuária. |
+| `VAPID_PRIVATE_KEY` | vazio | Chave VAPID em PEM. Vazio: usa `VAPID_KEY_FILE`. |
+| `PUSH_MAX_DEVICES` | `10` | Aparelhos com lembretes por conta. |
 | `BANCO_DIR` | `./dados/banco` | Pasta do banco SQLite no servidor. Aceita caminho absoluto. |
 | `BACKUP_DIR` | `./dados/backups` | Pasta dos backups. Aceita caminho absoluto. |
 | `VERSAO_IMAGEM` | `local` | Tag da imagem a rodar. Use para voltar a uma versão anterior. |
+
+### Lembretes por push
+
+Opcional, desligado por padrão. Para ligar:
+
+1. Tenha HTTPS (o navegador não aceita lembretes em `http://`, exceto no próprio computador).
+2. No `.env`, defina `VAPID_SUBJECT=mailto:operacao@seudominio.exemplo` (um contato da operação, nunca o e-mail de uma pessoa usuária). Só isso: `PUSH_NOTIFICATIONS` pode ficar vazia.
+3. Suba de novo (`docker compose up -d`). Na primeira vez, o app cria `dados/banco/vapid_private.pem` (permissão restrita). Guarde uma cópia com os backups.
+4. Cada pessoa ativa em **Perfil > Lembretes neste aparelho**. A permissão do navegador só é pedida quando a pessoa toca no botão.
+
+Limites conhecidos: no iPhone só funciona com o caderno instalado na Tela de Início (iOS 16.4 ou mais novo). Se o serviço de push do navegador falhar por alguns segundos, o aviso é repetido a cada volta do agendador (30 s), só dentro dos 15 min; depois disso não é mais enviado. Um aparelho que já recebeu não recebe o mesmo aviso de novo. Se o servidor cair no meio de um envio, aquele aviso pode se perder (a garantia é no máximo uma vez). Os avisos chegam pelos serviços de push do navegador, que podem atrasar alguns minutos. O servidor avisa atrasos de até 15 minutos; um aviso mais antigo que isso é descartado. Se o servidor ficar parado, ele não manda avisos atrasados de dias.
 
 ## Atualizar, backup e restauração
 
@@ -265,7 +283,9 @@ Para ter um convite e um administrador no desenvolvimento, use a CLI com o ambie
 ## Privacidade
 
 - **Os dados ficam no servidor de quem hospeda.** Quem hospeda é responsável pelo servidor, pelos backups e pelo acesso.
-- **Só a cidade vai para fora.** Se você usar a previsão do tempo, o app envia a cidade escolhida ao serviço [Open-Meteo](https://open-meteo.com). Nada mais sai do servidor. Para não enviar nada, use `WEATHER_ENABLED=false`.
+- **Só a cidade vai para fora.** Se você usar a previsão do tempo, o app envia a cidade escolhida ao serviço [Open-Meteo](https://open-meteo.com). Para não enviar nada, use `WEATHER_ENABLED=false`.
+- **Lembretes por push saem do servidor de forma cifrada.** Cada aviso passa pelo serviço de push do navegador de quem recebe: Google (Chrome, Android), Apple (Safari, iPhone), Mozilla (Firefox) ou Microsoft (Edge). Esses serviços veem quando um aviso foi enviado a um aparelho, mas não o conteúdo, que vai cifrado. Se quiser que o título nem apareça na tela bloqueada, ligue "Ocultar o conteúdo na tela bloqueada" no Perfil. Precisa de HTTPS.
+- **Chave VAPID.** Identifica o servidor para os serviços de push. Se a chave for perdida, os aparelhos inscritos param de receber, e cada pessoa precisa ativar de novo em Perfil. Guarde uma cópia de `dados/banco/vapid_private.pem` junto com os backups.
 - **O plano gratuito do Open-Meteo é para uso não comercial.** Se você for usar isso num serviço pago, leia as condições do Open-Meteo antes.
 - **Os fontes são carregados do próprio servidor**, sem serviços de fontes de terceiros.
 

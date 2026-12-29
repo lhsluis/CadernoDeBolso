@@ -120,7 +120,8 @@ Status em 2026-12-28:
 
 ## Depois da v1 · planejada
 
-- [ ] Lembretes por push
+- [x] Lembretes por push (campo Lembrar, envio pelo navegador com VAPID, agendador único com trava no banco)
+- [x] Sino de notificações dos lembretes (funciona sem push; contador, painel agrupado, marcar como lida, offline só leitura)
 - [ ] Feriados
 - [ ] Adesivos soltos na página
 - [ ] Capa abrindo ao entrar

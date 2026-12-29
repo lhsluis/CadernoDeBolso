@@ -28,7 +28,8 @@ export interface ResultadoAtividades {
   recarregar: () => Promise<void>;
   /** Lê a série inteira (data = início da série). Use antes de editar a série. */
   carregarSerie: (item: Atividade) => Promise<Atividade>;
-  criar: (corpo: AtividadeCorpo) => Promise<void>;
+  /** Cria a atividade e devolve o id (os lembretes são guardados depois, com esse id). */
+  criar: (corpo: AtividadeCorpo) => Promise<number>;
   /** Envia só os campos que mudaram em relação à série como ela está no servidor. */
   editarSerie: (serie: Atividade, corpo: AtividadeCorpo) => Promise<void>;
   /** Envia só title, note, date, start_time, end_time e color que mudaram nesta ocorrência. */
@@ -68,8 +69,9 @@ export function useAtividades(from: string, to: string): ResultadoAtividades {
   const criar = useCallback(
     async (corpo: AtividadeCorpo) => {
       armazem.descartarLeituras();
-      await activitiesApi.criar(corpo);
+      const criada = await activitiesApi.criar(corpo);
       invalidar(corpo.recurrence ? 'todas' : [faixaDoItem(corpo.date, corpo.end_date)]);
+      return criada.id;
     },
     [armazem, invalidar],
   );

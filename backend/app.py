@@ -23,7 +23,9 @@ from routes.colors import bp as colors_bp
 from routes.health import bp as health_bp
 from routes.invites import bp as invites_bp
 from routes.notes import bp as notes_bp
+from routes.notificacoes import bp as notificacoes_bp
 from routes.page_stickers import bp as page_stickers_bp
+from routes.push import bp as push_bp
 from routes.weather import bp as weather_bp
 from services.auth_service import enforce_password_change, load_user
 
@@ -141,6 +143,12 @@ def create_app(config_name: str | None = None) -> Flask:
     login_manager.user_loader(load_user)
     login_manager.unauthorized_handler(_unauthorized)
 
+    if app.config["PUSH_NOTIFICATIONS"] and not app.config["PUSH_ENABLED"]:
+        logging.getLogger("caderno.lembretes").warning(
+            "Lembretes por push desligados: PUSH_NOTIFICATIONS está ligada, mas VAPID_SUBJECT está vazio ou "
+            "inválido. Use mailto:<contato> ou https://<site> e reinicie."
+        )
+
     if app.config["APP_ENV"] == "development" and app.config["CORS_ORIGINS"]:
         cors.init_app(
             app,
@@ -160,11 +168,14 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(notes_bp)
     app.register_blueprint(page_stickers_bp)
     app.register_blueprint(weather_bp)
+    app.register_blueprint(push_bp)
+    app.register_blueprint(notificacoes_bp)
     register_cli(app)
 
     dist = _frontend_dist(app)
     if dist is not None:
         _mount_frontend(app, dist)
+
 
     app.wsgi_app = SecurityHeadersMiddleware(app.wsgi_app)
     if app.config["TRUST_PROXY"]:
