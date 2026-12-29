@@ -16,6 +16,7 @@ from cli import register_cli
 from config import BASE_DIR, get_config_class
 from errors import UNAUTHENTICATED, ApiError, register_error_handlers
 from extensions import cors, csrf, db, limiter, login_manager, migrate
+from csrf_origin import register_origin_check
 from routes.activities import bp as activities_bp
 from routes.auth import bp as auth_bp
 from routes.categories import bp as categories_bp
@@ -135,6 +136,7 @@ def create_app(config_name: str | None = None) -> Flask:
     db.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)
     csrf.init_app(app)
+    register_origin_check(app)
     limiter.init_app(app)
 
     login_manager.session_protection = None  # não prende a sessão ao IP

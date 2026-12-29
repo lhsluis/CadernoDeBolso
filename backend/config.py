@@ -64,6 +64,10 @@ class Config:
     # CSRF: token enviado no cabeçalho X-CSRFToken.
     WTF_CSRF_ENABLED = True
     WTF_CSRF_HEADERS = ["X-CSRFToken"]
+    # Em HTTPS o Flask-WTF exige o Referer, e o site envia Referrer-Policy: no-referrer (o navegador não manda).
+    # Por isso a checagem de origem em HTTPS fica em csrf_origin.py (cabeçalho Origin, ou Referer se faltar Origin).
+    # A proteção continua pelo token ligado à sessão, em cabeçalho próprio, e pelo cookie SameSite=Lax.
+    WTF_CSRF_SSL_STRICT = False
 
     # Rate limit (Flask-Limiter). Memória por padrão (um processo).
     RATELIMIT_ENABLED = True
