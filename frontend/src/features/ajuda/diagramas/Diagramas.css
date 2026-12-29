@@ -1450,3 +1450,8 @@
     display: block;
   }
 }
+
+/* Sino de avisos no mapa do caderno: botão redondo, sem texto. */
+.mapa__botao--sino {
+  padding-inline: 6px;
+}
