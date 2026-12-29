@@ -430,8 +430,8 @@ try {
         "Set-Location -LiteralPath $(Quote-Ps $BackendDir)",
         "& $(Quote-Ps $VenvActivate)",
         "# Lembretes por push ligados por padrão no localhost (contexto seguro). Contato neutro; troque se quiser.",
-        "if (-not $env:PUSH_NOTIFICATIONS) { $env:PUSH_NOTIFICATIONS = 'true' }",
-        "if (-not $env:VAPID_SUBJECT) { $env:VAPID_SUBJECT = 'mailto:dev@example.com' }",
+        "if (-not `$env:PUSH_NOTIFICATIONS) { `$env:PUSH_NOTIFICATIONS = 'true' }",
+        "if (-not `$env:VAPID_SUBJECT) { `$env:VAPID_SUBJECT = 'mailto:dev@example.com' }",
         "& $(Quote-Ps $VenvPy) servir_dev.py --host 127.0.0.1 --port $ApiPort"
     ) -join "`n"
 
