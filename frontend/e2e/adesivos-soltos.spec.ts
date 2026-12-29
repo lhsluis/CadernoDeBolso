@@ -386,7 +386,10 @@ async function centroDe(locator: Locator): Promise<{ x: number; y: number }> {
   return { x: caixa!.x + caixa!.width / 2, y: caixa!.y + caixa!.height / 2 };
 }
 
-/** Ponto dentro da página direita que não cai em nenhum bloco menor (o papel vazio dela). */
+/**
+ * Ponto dentro da página direita que não cai em nenhum bloco menor (o papel vazio dela), visível na tela e
+ * longe das bordas de cima (barra do modo) e de baixo (ali a página rola sozinha no celular).
+ */
 async function papelVazioDaDireita(page: Page, doAlto = false): Promise<{ x: number; y: number }> {
   // A página entra com animação: espera a caixa parar antes de procurar o papel vazio.
   await expect
@@ -397,25 +400,28 @@ async function papelVazioDaDireita(page: Page, doAlto = false): Promise<{ x: num
       return a && b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
     }, { timeout: 8000 })
     .toBe(true);
-  const ponto = await page.evaluate((doAlto: boolean) => {
+  const ponto = await page.evaluate((embaixo: boolean) => {
     const pagina = document.querySelector<HTMLElement>('.caderno-real [data-soltos-regiao="pagina-direita"]');
     if (!pagina) return null;
     const r = pagina.getBoundingClientRect();
+    const barra = document.querySelector<HTMLElement>('.soltos-barra')?.getBoundingClientRect().bottom ?? 0;
+    const topo = Math.max(r.top, barra + 8);
+    const base = Math.min(r.bottom, window.innerHeight - 80);
     const blocos = Array.from(document.querySelectorAll<HTMLElement>('.caderno-real [data-soltos-regiao]'))
       .filter((el) => el !== pagina)
       .map((el) => el.getBoundingClientRect());
-    // De baixo para cima (padrão) ou de cima para baixo (quando a borda de baixo rola a página no celular).
-    const linhas = doAlto ? [0.04, 0.08, 0.12, 0.16, 0.2] : [0.92, 0.88, 0.84, 0.8, 0.76, 0.72, 0.68, 0.64, 0.6, 0.56, 0.52, 0.48, 0.44, 0.4, 0.36, 0.32, 0.28, 0.24, 0.2, 0.16, 0.12, 0.08];
-    for (const fy of linhas) {
+    const fracoes = Array.from({ length: 24 }, (_, k) => (embaixo ? 1 - k / 24 : k / 24));
+    for (const f of fracoes) {
+      const y = topo + (base - topo) * f;
+      if (y < topo || y > base) continue;
       for (let fx = 0.9; fx >= 0.1; fx -= 0.04) {
         const x = r.left + r.width * fx;
-        const y = r.top + r.height * fy;
         const dentroDeBloco = blocos.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
         if (!dentroDeBloco) return { x, y };
       }
     }
     return null;
-  }, doAlto);
+  }, !doAlto);
   expect(ponto).not.toBeNull();
   return ponto!;
 }
