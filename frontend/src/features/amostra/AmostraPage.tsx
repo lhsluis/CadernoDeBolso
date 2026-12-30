@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { AbasMeses } from '../../components/caderno/AbasMeses';
 import { BarraVisoes, BotaoHoje, type Visao } from '../../components/caderno/BarraVisoes';
 import { Caderno } from '../../components/caderno/Caderno';
@@ -33,6 +33,7 @@ import {
 import {
   CIDADE_AMOSTRA,
   gerarTarefasDeAmostra,
+  notasDeExemplo,
   NOTA_AMOSTRA,
   NOTA_SEMANA,
   ordenarTarefas,
@@ -42,12 +43,37 @@ import {
   type Tarefa,
   type TarefasPorDia,
 } from './dados';
+import type { NotaAmostra } from './dados';
+import { BotaoNota } from '../../components/caderno/diario/BotaoNota';
+import { ConfirmarDiario } from '../../components/caderno/diario/ConfirmarDiario';
+import { EditorDiario } from '../../components/caderno/diario/EditorDiario';
+import { LeituraDiario } from '../../components/caderno/diario/LeituraDiario';
+import { LinksDiario } from '../../components/caderno/diario/LinksDiario';
+import { ListaDiario } from '../../components/caderno/diario/ListaDiario';
+import { ordenarRecentes, trechoDoCorpo } from '../../components/caderno/diario/paginacao';
+
+const comTrecho = (nota: NotaAmostra): NotaDiario => ({ ...nota, trecho: trechoDoCorpo(nota.corpo) });
+import type { NotaDiario } from '../../components/caderno/diario/tipos';
+import { MenuContaAmostra, type TelaAmostraConta } from './MenuContaAmostra';
 import '../../components/caderno/mesa.css';
+import '../../components/caderno/diario/diario.css';
+import '../../components/caderno/soltos/soltos.css';
+import '../../styles/paginas.css';
 
 // Domingo como início da semana. A função aceita segunda (1) também.
 const INICIO_SEMANA: InicioSemana = 0;
 /** Hora de abertura da visão do dia quando não há hora atual nem tarefa com horário. */
 const MINUTO_PADRAO_DO_DIA = 7 * 60;
+
+type TelaAmostra = 'caderno' | 'perfil' | 'notas';
+/** Só para ver a barra de botões como no caderno: o modo de adesivos não existe na amostra. */
+const ENTRADA_ADESIVOS_AMOSTRA = (
+  <button type="button" className="soltos-entrada" disabled title="Adesivos: só no caderno">
+    Adesivos
+  </button>
+);
+type QuantidadeNotas = 'todas' | '5' | 'nenhuma';
+type EditorNota = { modo: 'nova' } | { modo: 'editar'; id: string };
 
 /** Post-it com a chave do dia a que pertence. */
 interface PostItDaAmostra extends PostItNota {
@@ -134,6 +160,17 @@ export default function AmostraPage() {
   const [detalhe, setDetalhe] = useState<ReferenciaTarefa | null>(null);
   // Para ver as 12 cenas: escolha a cena (1 a 3) e troque o mês. Vazio segue a rotação do caderno.
   const [cenaAmostra, setCenaAmostra] = useState('');
+  // Telas da amostra: o caderno, o Perfil (cartão com o link Notas) e a lista de todas as notas.
+  const [tela, setTela] = useState<TelaAmostra>('caderno');
+  const [notas, setNotas] = useState<NotaAmostra[]>(() => notasDeExemplo(hoje));
+  const [quantidadeNotas, setQuantidadeNotas] = useState<QuantidadeNotas>('todas');
+  const [paginaLista, setPaginaLista] = useState(0);
+  // Editor (nova ou editar) e leitura de uma nota: ocupam a página da direita.
+  const [editor, setEditor] = useState<EditorNota | null>(null);
+  const [leituraId, setLeituraId] = useState<string | null>(null);
+  const [sujo, setSujo] = useState(false);
+  // Ação parada à espera da confirmação de descarte do texto não salvo.
+  const [descarte, setDescarte] = useState<(() => void) | null>(null);
 
   // A linha de "agora" acompanha o relógio, uma vez por minuto.
   useEffect(() => {
@@ -159,6 +196,14 @@ export default function AmostraPage() {
   const notasVisiveis = visao === 'semana'
     ? postIts.filter((nota) => chavesDaSemana.has(nota.chave))
     : postIts.filter((nota) => nota.chave === chaveSelecionada);
+
+  // Notas do diário: no dia, ou nos sete dias da semana. A quantidade só afeta a lista e o Perfil.
+  const diarioDoDia = notas.filter((nota) => nota.chave === chaveSelecionada);
+  const diarioDaSemana = notas.filter((nota) => chavesDaSemana.has(nota.chave));
+  const notasDaLista: NotaDiario[] =
+    quantidadeNotas === 'todas' ? notas.map(comTrecho) : quantidadeNotas === '5' ? ordenarRecentes(notas.map(comTrecho)).slice(0, 5) : [];
+  const notaLeitura = leituraId ? notas.find((nota) => nota.id === leituraId) : undefined;
+  const notaEditada = editor?.modo === 'editar' ? notas.find((nota) => nota.id === editor.id) : undefined;
 
   // Dia: a rolagem abre perto da hora atual (se for hoje), da primeira tarefa com horário ou das 07:00.
   const minutoAtual = chaveSelecionada === chaveHoje ? agora.getHours() * 60 + agora.getMinutes() : null;
@@ -201,6 +246,117 @@ export default function AmostraPage() {
     }
     const passo = visao === 'semana' ? 7 * sentido : sentido;
     escolherDia(somarDias(dataSelecionada, passo));
+  }
+
+  /** Fecha a escrita. Com texto não salvo, pergunta antes (o descarte acontece em `acao`). */
+  function sair(acao: () => void) {
+    if (editor && sujo) {
+      setDescarte(() => () => {
+        setEditor(null);
+        setSujo(false);
+        acao();
+      });
+      return;
+    }
+    setEditor(null);
+    setSujo(false);
+    acao();
+  }
+
+  /** Troca de dia, visão ou mês: some com a nota aberta, depois de confirmar o descarte. */
+  function trocar(acao: () => void) {
+    sair(() => {
+      setLeituraId(null);
+      acao();
+    });
+  }
+
+  function mudarTela(proxima: TelaAmostra) {
+    sair(() => {
+      setLeituraId(null);
+      setTela(proxima);
+    });
+  }
+
+  function abrirLeitura(id: string) {
+    sair(() => setLeituraId(id));
+  }
+
+  function abrirNovaNota() {
+    sair(() => {
+      setLeituraId(null);
+      setEditor({ modo: 'nova' });
+    });
+  }
+
+  function cancelarEditor() {
+    sair(() => {
+      if (editor?.modo === 'editar') setLeituraId(editor.id);
+    });
+  }
+
+  /** Guarda a nota nova no dia selecionado, ou a edição (que volta para a leitura). */
+  function salvarEditor(dados: { titulo: string; corpo: string }) {
+    if (editor?.modo === 'editar') {
+      const { id } = editor;
+      setNotas((anteriores) => anteriores.map((nota) => (nota.id === id ? { ...nota, ...dados } : nota)));
+      setEditor(null);
+      setSujo(false);
+      setLeituraId(id);
+      return;
+    }
+    const agora = Date.now();
+    const nova: NotaAmostra = { id: `${chaveSelecionada}-nota-${agora}`, chave: chaveSelecionada, criadaEm: agora, ...dados };
+    setNotas((anteriores) => [...anteriores, nova]);
+    setEditor(null);
+    setSujo(false);
+    setLeituraId(null);
+  }
+
+  function editarLeitura() {
+    if (!notaLeitura) return;
+    setSujo(false);
+    setEditor({ modo: 'editar', id: notaLeitura.id });
+  }
+
+  function excluirLeitura() {
+    if (!notaLeitura) return;
+    const { id } = notaLeitura;
+    setNotas((anteriores) => anteriores.filter((nota) => nota.id !== id));
+    setLeituraId(null);
+    setEditor(null);
+    setSujo(false);
+  }
+
+  /** Folha da escrita ou da leitura, quando há uma (vale para o dia e para a lista). */
+  function folhaAberta(rotuloVoltar: string): ReactNode {
+    if (editor && (editor.modo === 'nova' || notaEditada)) {
+      const dataEditor = editor.modo === 'editar' && notaEditada ? dataDaChave(notaEditada.chave) : dataSelecionada;
+      return (
+        <EditorDiario
+          key={editor.modo === 'editar' ? `editar-${editor.id}` : `nova-${chaveSelecionada}`}
+          dataTexto={dataPorExtenso(dataEditor)}
+          inicial={editor.modo === 'editar' && notaEditada ? { titulo: notaEditada.titulo, corpo: notaEditada.corpo } : undefined}
+          onSalvar={salvarEditor}
+          onCancelar={cancelarEditor}
+          onSujo={setSujo}
+        />
+      );
+    }
+    if (notaLeitura) {
+      return (
+        <LeituraDiario
+          key={notaLeitura.id}
+          nota={comTrecho(notaLeitura)}
+          dataTexto={dataPorExtenso(dataDaChave(notaLeitura.chave))}
+          rotuloVoltar={rotuloVoltar}
+          onVoltar={() => setLeituraId(null)}
+          onEditar={editarLeitura}
+          onExcluir={excluirLeitura}
+        />
+      );
+    }
+    return null;
   }
 
   function alterarTarefaEm(chave: string, id: string, alterar: (tarefa: Tarefa) => Tarefa) {
@@ -279,6 +435,8 @@ export default function AmostraPage() {
   }
 
   const rotulosSetas = UNIDADE[visao];
+  const folhaDoDia = folhaAberta('Voltar');
+  const folhaDaLista = folhaAberta('Voltar às notas');
 
   const cabecalhoEsquerda = (
     <header className="pagina__cabecalho">
@@ -305,10 +463,10 @@ export default function AmostraPage() {
           <h2 className="pagina__titulo">{tituloDaVisao(visao, dataSelecionada)}</h2>
         )}
         <p className="pagina__ano">
-          <button type="button" className="pagina__seta" aria-label={rotulosSetas.anterior} onClick={() => navegar(-1)}>
+          <button type="button" className="pagina__seta" aria-label={rotulosSetas.anterior} onClick={() => trocar(() => navegar(-1))}>
             ‹
           </button>
-          <button type="button" className="pagina__seta" aria-label={rotulosSetas.proxima} onClick={() => navegar(1)}>
+          <button type="button" className="pagina__seta" aria-label={rotulosSetas.proxima} onClick={() => trocar(() => navegar(1))}>
             ›
           </button>
         </p>
@@ -327,8 +485,10 @@ export default function AmostraPage() {
           mesSelecionado={mes}
           tarefasPorDia={tarefas}
           onEscolherMes={(indice) => {
-            escolherMes(indice);
-            setVisao('mes');
+            trocar(() => {
+              escolherMes(indice);
+              setVisao('mes');
+            });
           }}
         />
       )}
@@ -341,7 +501,7 @@ export default function AmostraPage() {
           diaSelecionado={dia}
           chaveHoje={chaveHoje}
           tarefasPorDia={tarefas}
-          onEscolherDia={escolherDia}
+          onEscolherDia={(data) => trocar(() => escolherDia(data))}
         />
       )}
 
@@ -351,7 +511,7 @@ export default function AmostraPage() {
           tarefasPorDia={tarefas}
           chaveSelecionada={chaveSelecionada}
           chaveHoje={chaveHoje}
-          onEscolherDia={escolherDia}
+          onEscolherDia={(data) => trocar(() => escolherDia(data))}
         />
       )}
 
@@ -373,65 +533,176 @@ export default function AmostraPage() {
   const paginaDireita =
     visao === 'semana' ? (
       <div className="pagina-direita pagina-direita--semana">
-        <SemanaColunas
-          dias={semanaDireita}
-          tarefasPorDia={tarefas}
-          chaveSelecionada={chaveSelecionada}
-          chaveHoje={chaveHoje}
-          onEscolherDia={escolherDia}
-        />
-        <PostIts notas={notasVisiveis} onCriar={criarPostIt} onEditar={editarPostIt} onExcluir={excluirPostIt} />
-        <NotaWashi corFita="#f2de9b">{NOTA_SEMANA}</NotaWashi>
+        {folhaDoDia ?? (
+          <>
+            <SemanaColunas
+              dias={semanaDireita}
+              tarefasPorDia={tarefas}
+              chaveSelecionada={chaveSelecionada}
+              chaveHoje={chaveHoje}
+              onEscolherDia={(data) => trocar(() => escolherDia(data))}
+            />
+            <LinksDiario notas={diarioDaSemana.map(comTrecho)} onAbrir={abrirLeitura} />
+            <PostIts
+              notas={notasVisiveis}
+              onCriar={criarPostIt}
+              onEditar={editarPostIt}
+              onExcluir={excluirPostIt}
+              acaoNota={<BotaoNota onAbrir={abrirNovaNota} />}
+                entradaAdesivos={ENTRADA_ADESIVOS_AMOSTRA}
+            />
+            <NotaWashi corFita="#f2de9b">{NOTA_SEMANA}</NotaWashi>
+          </>
+        )}
       </div>
     ) : (
       <div className="pagina-direita">
-        <header className="pagina__cabecalho">
-          <div className="pagina__bloco-titulo">
-            <h2 className="pagina__titulo pagina__titulo--data">
-              <span className="pagina__data-semana">{textoDaData.slice(0, separadorData + 1)}</span>{' '}
-              <span className="pagina__data-resto">{textoDaData.slice(separadorData + 2)}</span>
-            </h2>
-          </div>
-          <p className="pagina__contagem">
-            {tarefasDoDia.length} {tarefasDoDia.length === 1 ? 'tarefa' : 'tarefas'}
-            {tarefasDoDia.length > 0 && ` · ${feitasDoDia} feita${feitasDoDia === 1 ? '' : 's'}`}
-          </p>
-        </header>
+        {folhaDoDia ?? (
+          <>
+            <header className="pagina__cabecalho">
+              <div className="pagina__bloco-titulo">
+                <h2 className="pagina__titulo pagina__titulo--data">
+                  <span className="pagina__data-semana">{textoDaData.slice(0, separadorData + 1)}</span>{' '}
+                  <span className="pagina__data-resto">{textoDaData.slice(separadorData + 2)}</span>
+                </h2>
+              </div>
+              <p className="pagina__contagem">
+                {tarefasDoDia.length} {tarefasDoDia.length === 1 ? 'tarefa' : 'tarefas'}
+                {tarefasDoDia.length > 0 && ` · ${feitasDoDia} feita${feitasDoDia === 1 ? '' : 's'}`}
+              </p>
+            </header>
 
-        <ListaDia
-          tarefas={visao === 'dia' ? tarefasDoDia.filter((tarefa) => !tarefa.horario) : tarefasDoDia}
-          onAlternarFeita={(id) => alternarFeitaEm(chaveSelecionada, id)}
-          onMudarCor={(id, cor) => alterarTarefaEm(chaveSelecionada, id, (tarefa) => ({ ...tarefa, cor }))}
-          onAbrirDetalhe={(tarefa) => setDetalhe({ id: tarefa.id, chave: chaveSelecionada })}
-          minhasCores={minhasCores}
-          onSalvarCor={salvarCor}
-          onRemoverCor={removerCor}
-        />
+            <ListaDia
+              tarefas={visao === 'dia' ? tarefasDoDia.filter((tarefa) => !tarefa.horario) : tarefasDoDia}
+              onAlternarFeita={(id) => alternarFeitaEm(chaveSelecionada, id)}
+              onMudarCor={(id, cor) => alterarTarefaEm(chaveSelecionada, id, (tarefa) => ({ ...tarefa, cor }))}
+              onAbrirDetalhe={(tarefa) => setDetalhe({ id: tarefa.id, chave: chaveSelecionada })}
+              minhasCores={minhasCores}
+              onSalvarCor={salvarCor}
+              onRemoverCor={removerCor}
+            />
 
-        <div className="pagina-direita__extras">
-          <PostIts notas={notasVisiveis} onCriar={criarPostIt} onEditar={editarPostIt} onExcluir={excluirPostIt} />
-          <PostItTempo cidade={CIDADE_AMOSTRA} dia={previsaoDeAmostra(chaveSelecionada)} desatualizado={false} />
-        </div>
+            <LinksDiario notas={diarioDoDia.map(comTrecho)} onAbrir={abrirLeitura} />
 
-        <NotaWashi corFita="#c5d8f0">{NOTA_AMOSTRA}</NotaWashi>
+            <div className="pagina-direita__extras">
+              <PostIts
+                notas={notasVisiveis}
+                onCriar={criarPostIt}
+                onEditar={editarPostIt}
+                onExcluir={excluirPostIt}
+                acaoNota={<BotaoNota onAbrir={abrirNovaNota} />}
+                entradaAdesivos={ENTRADA_ADESIVOS_AMOSTRA}
+              />
+              <PostItTempo cidade={CIDADE_AMOSTRA} dia={previsaoDeAmostra(chaveSelecionada)} desatualizado={false} />
+            </div>
+
+            <NotaWashi corFita="#c5d8f0">{NOTA_AMOSTRA}</NotaWashi>
+          </>
+        )}
       </div>
     );
+
+  const plural = (quantidade: number) => (quantidade === 1 ? '1 nota' : `${quantidade} notas`);
+
+  const cabecalhoAmostra = (
+    <>
+      <header className="amostra__topo">
+        <Raminho />
+        <h1 className="amostra__titulo">Caderno de Bolso</h1>
+        <p className="amostra__selo">Amostra com dados fictícios, para aprovar o visual</p>
+        {tela === 'caderno' && <BotaoHoje className="amostra__hoje" onIr={() => trocar(irParaHoje)} desabilitado={hojeDesabilitado} />}
+        <MenuContaAmostra onIr={(destino: TelaAmostraConta) => mudarTela(destino)} />
+      </header>
+      <div className="amostra-telas">
+        <button type="button" className="amostra-telas__botao" aria-pressed={tela === 'caderno'} onClick={() => mudarTela('caderno')}>
+          Caderno
+        </button>
+        <label className="amostra-telas__quantidade">
+          Quantidade
+          <select value={quantidadeNotas} onChange={(evento) => setQuantidadeNotas(evento.target.value as QuantidadeNotas)}>
+            <option value="todas">todas</option>
+            <option value="5">5</option>
+            <option value="nenhuma">nenhuma</option>
+          </select>
+        </label>
+      </div>
+    </>
+  );
+
+  const confirmacaoDescarte = descarte && (
+    <ConfirmarDiario
+      rotulo="Descartar a nota"
+      pergunta="Descartar o texto que ainda não foi salvo?"
+      textoConfirmar="Descartar"
+      perigo
+      onConfirmar={() => {
+        const acao = descarte;
+        setDescarte(null);
+        acao();
+      }}
+      onCancelar={() => setDescarte(null)}
+    />
+  );
+
+  if (tela === 'perfil') {
+    return (
+      <main className="amostra">
+        <div className="amostra__conteudo">
+          <div className="amostra__barra entra" style={{ '--i': 0 } as CSSProperties}>
+            {cabecalhoAmostra}
+          </div>
+          <div className="amostra__mesa entra" style={{ '--i': 2 } as CSSProperties}>
+            <section className="papel folha amostra-perfil" aria-labelledby="amostra-perfil-titulo">
+              <h2 id="amostra-perfil-titulo" className="titulo-secao">
+                Perfil
+              </h2>
+              <p className="texto-suave">Conta de exemplo, com dados fictícios.</p>
+              <button type="button" className="amostra-perfil__link" onClick={() => mudarTela('notas')}>
+                <span>Notas</span>
+                <span className="amostra-perfil__quantidade">{plural(notasDaLista.length)}</span>
+              </button>
+              <button type="button" className="diario-botao amostra-volta" onClick={() => mudarTela('caderno')}>
+                Voltar ao caderno
+              </button>
+            </section>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (tela === 'notas') {
+    return (
+      <main className="amostra">
+        <div className="amostra__conteudo">
+          <div className="amostra__barra entra" style={{ '--i': 0 } as CSSProperties}>
+            {cabecalhoAmostra}
+          </div>
+          <div className="amostra__mesa entra" style={{ '--i': 2 } as CSSProperties}>
+            <ListaDiario
+              notas={notasDaLista}
+              pagina={paginaLista}
+              onMudarPagina={setPaginaLista}
+              onAbrirNota={abrirLeitura}
+              folhaAberta={folhaDaLista}
+            />
+          </div>
+        </div>
+        {confirmacaoDescarte}
+      </main>
+    );
+  }
 
   return (
     <main className="amostra">
       <div className="amostra__conteudo">
         <div className="amostra__barra entra" style={{ '--i': 0 } as CSSProperties}>
-          <header className="amostra__topo">
-            <Raminho />
-            <h1 className="amostra__titulo">Caderno de Bolso</h1>
-            <p className="amostra__selo">Amostra com dados fictícios, para aprovar o visual</p>
-            <BotaoHoje className="amostra__hoje" onIr={irParaHoje} desabilitado={hojeDesabilitado} />
-          </header>
+          {cabecalhoAmostra}
           <BarraVisoes
             visao={visao}
-            onMudar={setVisao}
+            onMudar={(novaVisao) => trocar(() => setVisao(novaVisao))}
             onAdicionar={abrirNova}
-            onHoje={irParaHoje}
+            onHoje={() => trocar(irParaHoje)}
             hojeDesabilitado={hojeDesabilitado}
           />
         </div>
@@ -440,7 +711,8 @@ export default function AmostraPage() {
           <Caderno
             paginaEsquerda={paginaEsquerda}
             paginaDireita={paginaDireita}
-            abas={<AbasMeses mesSelecionado={mes} mesAtual={mesAtual} onEscolher={escolherMes} />}
+            abas={<AbasMeses mesSelecionado={mes} mesAtual={mesAtual} onEscolher={(novoMes) => trocar(() => escolherMes(novoMes))} />}
+            ocultarNoCelular={folhaDoDia ? 'esquerda' : undefined}
           />
         </div>
       </div>
@@ -474,6 +746,7 @@ export default function AmostraPage() {
           onFechar={() => setDetalhe(null)}
         />
       )}
+      {confirmacaoDescarte}
     </main>
   );
 }

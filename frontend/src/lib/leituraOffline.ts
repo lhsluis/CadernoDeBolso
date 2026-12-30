@@ -13,6 +13,8 @@ import type { User } from '../api/types';
 const CHAVE = 'caderno-de-bolso:leitura-offline:v1';
 /** Teto em caracteres do JSON guardado (localStorage tem cerca de 5 MB por origem). */
 export const LIMITE_LEITURA_OFFLINE = 1_000_000;
+/** Quantas notas completas do diário (abertas) ficam guardadas: as mais recentes. O corpo pesa, por isso o teto. */
+export const LIMITE_NOTAS_DIARIO_OFFLINE = 10;
 /** Validade de uma cópia: igual à da sessão (30 dias). */
 export const IDADE_MAXIMA_LEITURA_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -38,7 +40,13 @@ let ouvintesUso = new Set<() => void>();
 export function caminhoGuardavel(caminho: string): boolean {
   if (caminho === '/auth/me') return true;
   if (caminho === '/categories' || caminho === '/colors' || caminho === '/weather/forecast') return true;
-  return caminho.startsWith('/activities?') || caminho.startsWith('/notes?') || caminho.startsWith('/page-stickers?');
+  if (caminho === '/diary' || caminho.startsWith('/diary?')) return true;
+  return caminho.startsWith('/activities?') || caminho.startsWith('/notes?') || caminho.startsWith('/page-stickers?') || ehNotaDiario(caminho);
+}
+
+/** Nota completa do diário (/diary/<id>): a que foi aberta. */
+export function ehNotaDiario(caminho: string): boolean {
+  return /^\/diary\/\d+$/.test(caminho);
 }
 
 /** Conta dona desta aba (null sem sessão). Usada por outros caches offline (ex.: sino) para conferir o dono. */
@@ -147,12 +155,16 @@ export function gravarLeitura(caminho: string, dados: unknown, geracaoInicial: n
     if (vencido(item.salvoEm, agora)) delete guardado.itens[chave];
   }
   guardado.itens[caminho] = { salvoEm: agora, dados };
+  // Notas completas: só as abertas mais recentes (o corpo pesa); as antigas saem antes de qualquer outra cópia.
+  const notasAbertas = Object.entries(guardado.itens).filter(([chave]) => ehNotaDiario(chave)).sort(([, a], [, b]) => b.salvoEm - a.salvoEm);
+  for (const [chave] of notasAbertas.slice(LIMITE_NOTAS_DIARIO_OFFLINE)) delete guardado.itens[chave];
 
   // Passou do limite: sai o item mais antigo (nunca o que acabou de ser gravado, se for o único).
   while (JSON.stringify(guardado).length > LIMITE_LEITURA_OFFLINE) {
+    // Ordem de saída: notas completas do diário primeiro (são as mais pesadas), depois as cópias mais antigas.
     const antigos = Object.entries(guardado.itens)
       .filter(([chave]) => chave !== caminho)
-      .sort(([, a], [, b]) => a.salvoEm - b.salvoEm);
+      .sort(([chaveA, a], [chaveB, b]) => Number(ehNotaDiario(chaveB)) - Number(ehNotaDiario(chaveA)) || a.salvoEm - b.salvoEm);
     if (antigos.length === 0) {
       delete guardado.itens[caminho];
       break;

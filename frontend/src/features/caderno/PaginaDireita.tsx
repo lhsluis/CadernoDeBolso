@@ -9,6 +9,10 @@ import type { DiaCalendario } from '../../lib/calendario';
 import type { ItemDia } from './periodos';
 import { postItFeriado, type PostItFeriado } from '../feriados/postItFeriados';
 import { IlustracaoEstacao } from '../../components/caderno/IlustracaoEstacao';
+import { BotaoNota } from '../../components/caderno/diario/BotaoNota';
+import { LinksDiario } from '../../components/caderno/diario/LinksDiario';
+import { dataDaChave, rotuloDiaCurto } from '../../components/caderno/diario/paginacao';
+import type { ResumoNota } from '../../components/caderno/diario/tipos';
 import type { Estacao } from '../../lib/calendario';
 
 export interface PaginaDireitaProps {
@@ -51,6 +55,54 @@ export interface PaginaDireitaProps {
   /** Falha ao ler o dia: mensagem com "Tentar de novo". */
   erroDia: string | null;
   onTentarDia: () => void;
+  /** Folha de escrita, leitura ou edição de nota: substitui a página (sem adesivos por cima). */
+  folha?: ReactNode;
+  /** Notas do diário do período: o dia (Dia, Mês e Ano) ou os sete dias (Semana). */
+  notasDiario: ResumoNota[];
+  onAbrirNota: (id: string) => void;
+  onNovaNota: () => void;
+  /** Falha ao carregar as notas: mensagem com "Tentar de novo" no lugar dos links. */
+  erroNotas?: string | null;
+  onTentarNotas?: () => void;
+  /** Rascunhos de notas novas ainda não salvas do período (dia de cada um). */
+  rascunhos?: Array<{ chave: string; titulo: string }>;
+  onAbrirRascunho?: (chave: string) => void;
+}
+
+/** Links das notas e, junto, os rascunhos não salvos (um item discreto que reabre a folha). */
+function NotasDoPeriodo(props: PaginaDireitaProps) {
+  const rascunhos = props.rascunhos ?? [];
+  const itensRascunho = rascunhos.length > 0 && props.onAbrirRascunho && (
+    <ul className="diario-rascunhos" aria-label="Rascunhos não salvos">
+      {rascunhos.map((rascunho) => (
+        <li key={rascunho.chave}>
+          <button type="button" className="diario-rascunho" onClick={() => props.onAbrirRascunho?.(rascunho.chave)}>
+            <span className="diario-rascunho__dia">{rotuloDiaCurto(dataDaChave(rascunho.chave))}</span>
+            <span>Rascunho não salvo</span>
+            <span className="diario-rascunho__titulo">{rascunho.titulo}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  if (props.erroNotas) {
+    return (
+      <div className="diario-links diario-links--erro" role="alert">
+        <p>{props.erroNotas}</p>
+        {props.onTentarNotas && (
+          <button type="button" className="botao-tentar" onClick={props.onTentarNotas}>
+            Tentar de novo
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <>
+      <LinksDiario notas={props.notasDiario} onAbrir={props.onAbrirNota} />
+      {itensRascunho}
+    </>
+  );
 }
 
 /** Post-its de feriado do período: na Semana, um por dia com feriado (com a data); no dia, mês e ano, o dia selecionado. */
@@ -85,23 +137,43 @@ export function PaginaDireita(props: PaginaDireitaProps) {
             </span>
           </div>
         </header>
-        <SemanaColunas
-          dias={props.diasDaSemana}
-          tarefasPorDia={props.itensDaSemana}
-          feriados={props.feriados}
-          chaveSelecionada={props.chaveSelecionada}
-          chaveHoje={props.chaveHoje}
-          onEscolherDia={props.onEscolherDia}
-          onMover={props.onMoverNaSemana}
-        />
-        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} feriados={postItsFeriado} />
-        {/* Área da página direita para os adesivos soltos: uma caixa real mesmo onde a página some na grade (deitado). */}
-        <span className="pagina-direita__area" data-soltos-regiao="pagina-direita" aria-hidden="true" />
+        {props.folha ? (
+          props.folha
+        ) : (
+          <>
+            <SemanaColunas
+              dias={props.diasDaSemana}
+              tarefasPorDia={props.itensDaSemana}
+              feriados={props.feriados}
+              chaveSelecionada={props.chaveSelecionada}
+              chaveHoje={props.chaveHoje}
+              onEscolherDia={props.onEscolherDia}
+              onMover={props.onMoverNaSemana}
+            />
+            <NotasDoPeriodo {...props} />
+            <PostIts
+              notas={props.notas}
+              onCriar={props.onCriarPostIt}
+              onEditar={props.onEditarPostIt}
+              onExcluir={props.onExcluirPostIt}
+              entradaAdesivos={props.entradaAdesivos}
+              feriados={postItsFeriado}
+              acaoNota={<BotaoNota onAbrir={props.onNovaNota} />}
+            />
+            {/* Área da página direita para os adesivos soltos: uma caixa real mesmo onde a página some na grade (deitado). */}
+            <span className="pagina-direita__area" data-soltos-regiao="pagina-direita" aria-hidden="true" />
+          </>
+        )}
       </div>
     );
   }
 
   const lista = props.apenasSemHora ? props.itensDoDia.filter((item) => !item.horario) : props.itensDoDia;
+  // Com a folha aberta, a página deixa de ser região de adesivos soltos (nada aparece por cima do texto).
+  if (props.folha) {
+    return <div className="pagina-direita pagina-direita--folha">{props.folha}</div>;
+  }
+
   return (
     <div className="pagina-direita" data-soltos-regiao="pagina-direita">
       <header className="pagina__cabecalho" data-soltos-regiao="cabecalho-direita">
@@ -148,8 +220,18 @@ export function PaginaDireita(props: PaginaDireitaProps) {
         </Link>
       )}
 
+      <NotasDoPeriodo {...props} />
+
       <div className="pagina-direita__extras" style={{ '--i': 1 } as CSSProperties}>
-        <PostIts notas={props.notas} onCriar={props.onCriarPostIt} onEditar={props.onEditarPostIt} onExcluir={props.onExcluirPostIt} entradaAdesivos={props.entradaAdesivos} feriados={postItsFeriado} />
+        <PostIts
+          notas={props.notas}
+          onCriar={props.onCriarPostIt}
+          onEditar={props.onEditarPostIt}
+          onExcluir={props.onExcluirPostIt}
+          entradaAdesivos={props.entradaAdesivos}
+          feriados={postItsFeriado}
+          acaoNota={<BotaoNota onAbrir={props.onNovaNota} />}
+        />
         {props.tempo}
       </div>
     </div>

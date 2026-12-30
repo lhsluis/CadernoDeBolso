@@ -8,15 +8,18 @@ export interface CadernoProps {
   paginaDireita: ReactNode;
   /** Abas laterais dos meses. */
   abas: ReactNode;
+  /** Celular e tablet de uma coluna: esconde uma das páginas (ex.: a folha da nota ocupa a tela). */
+  ocultarNoCelular?: 'esquerda' | 'direita';
 }
 
 /**
  * Caderno aberto: duas páginas com lombada no computador, uma página em tablet,
  * e uma página ocupando a tela no celular (as abas viram faixa no topo).
  */
-export function Caderno({ paginaEsquerda, paginaDireita, abas }: CadernoProps) {
+export function Caderno({ paginaEsquerda, paginaDireita, abas, ocultarNoCelular }: CadernoProps) {
+  const classe = ocultarNoCelular ? `livro livro--oculta-${ocultarNoCelular}` : 'livro';
   return (
-    <div className="livro">
+    <div className={classe}>
       <div className="livro__paginas">
         <section className="livro__pagina livro__pagina--esquerda" aria-label="Mês">
           {paginaEsquerda}

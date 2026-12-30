@@ -29,6 +29,7 @@ Todo erro sai no mesmo formato:
 | `ACTIVITY_LIMIT_REACHED` | 409 | Mais de 20000 atividades |
 | `COLOR_LIMIT_REACHED` | 409 | Mais de 24 cores salvas |
 | `NOTE_LIMIT_REACHED` | 409 | Mais de 12 post-its no mesmo dia ou semana |
+| `DIARY_LIMIT_REACHED` | 409 | Mais de 20 notas de diário no dia, ou 5000 na conta |
 | `PAGE_STICKER_LIMIT_REACHED` | 409 | Mais de 20 adesivos soltos na mesma página |
 | `TOTP_INVALID` | 400 | Código do app errado |
 | `TOTP_REUSED` | 400 | Código do app já usado neste passo de 30 s |
@@ -188,6 +189,23 @@ Adesivos do post-it (`stickers`): lista de até 3 `{emoji, x, y}`. `emoji` segue
 - `POST /notes` `{scope, date, text, color?, stickers?}` → `201` item. Cor padrão `#f2de9b`. Posição vai para o fim do dia/semana.
 - `PATCH /notes/<id>` `{text?, color?, position?, date?, stickers?}` → item. `stickers` substitui a lista inteira. Em post-it de semana, `date` é normalizada de novo.
 - `DELETE /notes/<id>` → `204`.
+
+### Diário (notas com título e corpo)
+Notas ligadas a um dia, listadas na coluna direita entre as atividades e os post-its. Login obrigatório; posse por `user_id` (de outro usuário ou inexistente: `404`). Escritas passam por CSRF e pelo limite de escritas.
+Limites: 20 notas por dia e 5000 por conta. Estourar qualquer um: `409` `DIARY_LIMIT_REACHED` (criar, ou mover de dia por `PATCH`). Editar sem mudar de dia não conta de novo.
+- `title`: 1 a 120 code points. Quebra de linha vira espaço; pontas são aparadas; só espaço é recusado.
+- `body`: 1 a 20000 code points. `\r\n` e `\r` viram `\n`; linhas em branco e recuos do meio do texto são preservados; pontas são aparadas; só espaço é recusado. Corpo aceita até 256 KB de JSON (emoji escapado conta 12 bytes); o limite de 16 KB das outras rotas continua valendo nelas.
+- Texto de nota nunca vai para log.
+
+Resumo: `{id, date, title, excerpt, created_at, updated_at}`. `excerpt` é o corpo com espaços e quebras colapsados e aparados, até 120 code points, sem reticências. Completo: resumo mais `body`.
+
+- `GET /diary?from=&to=`: resumos no intervalo (mesmas regras de `from`/`to` das outras rotas, até 372 dias). Ordem: `date` asc, `created_at` asc, `id` asc.
+- `GET /diary` (sem `from` nem `to`): todos os resumos. Ordem: `date` desc, `created_at` desc, `id` desc. Só um dos dois parâmetros: `400`.
+- `GET /diary/<id>` → completo.
+- `POST /diary` `{date, title, body}` → `201` completo.
+- `PATCH /diary/<id>` `{date?, title?, body?}` → completo. `null` em qualquer campo: `400`.
+- `DELETE /diary/<id>` → `204`.
+- Conta apagada: as notas de diário saem junto (cascata).
 
 ### Adesivos soltos (por página)
 Cada adesivo pertence a uma página: `tipo` (`dia`, `semana`, `mes`, `ano`) mais uma data-âncora. A semana usa a segunda da semana do usuário (como o post-it de semana). Máximo de 20 por página (`PAGE_STICKER_LIMIT_REACHED`, 409). `regiao` é um bloco pequeno da página: `cabecalho`, `cabecalho-direita`, `horas`, `postits`, `mes-grade`, `ano-mes-0` a `ano-mes-11`, ou `semana-dia-0` a `semana-dia-6` (domingo é 0). `x` e `y` são frações (0 a 1) desse bloco, então o adesivo rola com ele; `giro` em graus (-180 a 180); `tamanho` `pequeno`, `medio` ou `grande`; `ordem` é a camada (maior fica na frente). `emoji` é um só emoji (como nos adesivos de atividade).

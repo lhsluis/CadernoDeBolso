@@ -323,3 +323,27 @@ export interface Previsao {
   stale: boolean;
   days: PrevisaoDia[];
 }
+
+/** Nota do diário sem o corpo (lista, links e Notas do Perfil). `excerpt` é um trecho do corpo. */
+export interface ResumoDiario {
+  id: number;
+  /** AAAA-MM-DD: o dia ao qual a nota pertence. */
+  date: string;
+  title: string;
+  excerpt: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Nota completa (leitura e edição). */
+export interface DiarioCompleto extends ResumoDiario {
+  body: string;
+}
+
+export interface DiarioCorpo {
+  date: string;
+  title: string;
+  body: string;
+}
+
+export type DiarioCorpoParcial = Partial<DiarioCorpo>;

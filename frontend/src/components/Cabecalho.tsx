@@ -21,6 +21,9 @@ export function Layout() {
           <NavLink to="/perfil" className="cabecalho__link">
             Perfil
           </NavLink>
+          <NavLink to="/notas" className="cabecalho__link">
+            Notas
+          </NavLink>
           {user?.is_admin ? (
             <NavLink to="/convites" className="cabecalho__link">
               Convites

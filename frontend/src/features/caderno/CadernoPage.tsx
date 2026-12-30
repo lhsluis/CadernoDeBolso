@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { AbasMeses } from '../../components/caderno/AbasMeses';
@@ -20,6 +20,13 @@ import { useRecuperacaoDeRede } from './dados/useRecuperacaoDeRede';
 import { useCategorias } from './dados/useCategorias';
 import { useCores } from './dados/useCores';
 import { useNotas } from './dados/useNotas';
+import { useDiarioIntervalo, useEscritasDiario } from './dados/useDiario';
+import { resumoDaApi } from '../../components/caderno/diario/mapeamento';
+import type { ResumoNota } from '../../components/caderno/diario/tipos';
+import { useDescarteDiario } from './useDescarteDiario';
+import { alvoDoModo, FolhaDiario, type ModoFolha } from './FolhaDiario';
+import { encerrarRascunhoDiario } from '../../components/caderno/diario/rascunho';
+import { useRascunhosNovos } from './dados/useRascunhosDiario';
 import { useAdesivosSoltos } from './dados/useAdesivosSoltos';
 import { usePrevisao } from './dados/usePrevisao';
 import { diferencaEmDias, ehDataValida, somarDias } from './dados/rascunhoAtividade';
@@ -117,6 +124,19 @@ export function CadernoPage() {
   // Adesivos soltos: a página é a própria visão (dia, semana, mês ou ano) e a data dela.
   const soltos = useAdesivosSoltos(visao, data);
 
+  // ----- Notas do diário: folha de escrita, leitura ou edição -----
+  const [folha, setFolha] = useState<ModoFolha | null>(null);
+  // Descartar fecha a folha e encerra o rascunho da nota aberta (qualquer ação de saída passa por aqui).
+  const folhaRef = useRef<ModoFolha | null>(null);
+  folhaRef.current = folha;
+  const { sujo, sujoRef, alterarSujo, guardarDescarte, dialogo: dialogoDescarte } = useDescarteDiario(() => {
+    const aberta = folhaRef.current;
+    const alvo = aberta ? alvoDoModo(aberta) : null;
+    if (alvo && user) encerrarRascunhoDiario(user.id, alvo);
+    setFolha(null);
+  });
+  const escritasDiario = useEscritasDiario();
+
   useEffect(() => {
     const intervalo = window.setInterval(() => setAgora(new Date()), 60_000);
     return () => window.clearInterval(intervalo);
@@ -147,7 +167,8 @@ export function CadernoPage() {
   }
   useEffect(() => {
     if (chaveLembrete === null) return;
-    if (janela !== null) {
+    // Com diálogo aberto ou texto não salvo na folha, o lembrete espera (aviso "Abrir lembrete").
+    if (janela !== null || sujoRef.current) {
       setLembretePendente(chaveLembrete);
       return;
     }
@@ -157,9 +178,27 @@ export function CadernoPage() {
   }, [chaveLembrete]);
   // Diálogo fechado com um lembrete pendente: abre o lembrete (o aviso só existe com o diálogo aberto).
   useEffect(() => {
-    if (lembretePendente !== null && janela === null) abrirLembrete(lembretePendente);
+    if (lembretePendente !== null && janela === null && !sujo) abrirLembrete(lembretePendente);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [janela, lembretePendente]);
+  }, [janela, lembretePendente, sujo]);
+
+  // Mudou o dia ou a visão (sem texto não salvo, que já foi confirmado): a folha fecha.
+  useEffect(() => {
+    if (!sujoRef.current) setFolha(null);
+  }, [visao, data]);
+
+  // Folha aberta no celular e tablet de uma coluna: a rolagem vai ao topo dela.
+  const folhaChave = folha ? JSON.stringify(folha) : '';
+  useEffect(() => {
+    if (folhaChave) rolarParaPaginaDireita();
+    // Só quando a folha abre; rolar a cada mudança de dia não é o caso.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folhaChave]);
+
+  // Adesivos soltos: com a folha aberta, o modo de adesivos sai e nada aparece por cima do texto.
+  useEffect(() => {
+    if (folha !== null && soltos.modo) soltos.setModo(false);
+  }, [folha, soltos.modo, soltos.setModo]);
 
   // Intervalos: a visão de ano, mês ou semana carrega a faixa inteira; a página da direita carrega o dia.
   const faixaEsq = visao === 'ano' ? faixaDoAno(civil.ano) : visao === 'mes' ? faixaDoMes(civil.ano, civil.mes, inicio) : visao === 'semana' ? faixaDaSemana(data, inicio) : faixaDoDia(data);
@@ -182,6 +221,13 @@ export function CadernoPage() {
   const porDiaDia = useMemo(() => itensPorDia(itensDir ?? [], { from: data, to: data }), [itensDir, data]);
   const itensDoDia: ItemDia[] = porDiaDia[data] ?? [];
   const notasLista: Nota[] = notasBrutas ?? [];
+  // Notas do diário: o dia (Dia, Mês e Ano) ou os sete dias da semana (Semana), pela mesma faixa da página direita.
+  const faixaDiario = visao === 'semana' ? faixaEsq : faixaDoDia(data);
+  const diarioPeriodo = useDiarioIntervalo(faixaDiario.from, faixaDiario.to);
+  const rascunhosNovos = useRascunhosNovos(user?.id ?? null, faixaDiario.from, faixaDiario.to);
+  const diarioLido = useUltimo(diarioPeriodo.itens);
+  const notasDiario: ResumoNota[] = (diarioLido ?? []).map(resumoDaApi);
+  const erroNotasDiario = diarioPeriodo.erro && diarioLido === undefined ? diarioPeriodo.erro : null;
   const postIts = visao === 'semana' ? notasDaSemana(notasLista, segunda) : notasDoDia(notasLista, data);
 
   const semanaInteira = semanaDe(civil, inicio);
@@ -251,6 +297,8 @@ export function CadernoPage() {
   }
 
   // ----- Navegação -----
+  // Clique com texto não salvo em qualquer controle do caderno: pergunta antes (ver useDescarteDiario).
+
   function escolherMes(mes: number) {
     irPara({ data: diaAoEscolherMes(civil.ano, mes, hojeCivil) });
   }
@@ -262,6 +310,33 @@ export function CadernoPage() {
   function escolherDiaCivil(dia: DataCivil) {
     irPara({ data: chaveDe(dia) });
   }
+
+  // Ano: tocar num dia mantém a visão e mostra o dia na página da direita (como no Mês).
+  const rolarAposDia = useRef(false);
+  function escolherDiaNoAno(dia: DiaCalendario) {
+    const chave = chaveData(dia);
+    if (chave === data) {
+      rolarParaPaginaDireita();
+      return;
+    }
+    rolarAposDia.current = true;
+    irPara({ data: chave });
+  }
+
+  // Coluna única (celular e tablet em pé): a página da direita fica abaixo; a rolagem leva ao topo dela.
+  function rolarParaPaginaDireita() {
+    if (!window.matchMedia('(max-width: 1023px)').matches) return;
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelector<HTMLElement>('.caderno-real .pagina-direita')?.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' });
+  }
+
+  useEffect(() => {
+    if (!rolarAposDia.current) return;
+    rolarAposDia.current = false;
+    rolarParaPaginaDireita();
+    // Só quando o dia muda (o toque no Ano); a rolagem não depende de outras mudanças.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   // ----- Ações sobre as atividades -----
   function abrirDetalhe(item: ItemDia) {
@@ -393,6 +468,19 @@ export function CadernoPage() {
     }
   }
 
+  // ----- Notas do diário (folha) -----
+  function abrirNovaNota() {
+    guardarDescarte(() => setFolha({ tipo: 'nova', chave: data }));
+  }
+
+  function abrirNota(id: string) {
+    guardarDescarte(() => setFolha({ tipo: 'ler', id: Number(id) }));
+  }
+
+  function mudarFolha(novo: ModoFolha | null) {
+    guardarDescarte(() => setFolha(novo));
+  }
+
   // ----- Cores salvas -----
   async function salvarCor(cor: string) {
     try {
@@ -472,8 +560,9 @@ export function CadernoPage() {
         onEscolherMes={(mes) => {
           irPara({ visao: 'mes', data: diaAoEscolherMes(civil.ano, mes, hojeCivil) });
         }}
-        onEscolherDia={(dia: DiaCalendario) => irPara({ visao: 'dia', data: chaveData(dia) })}
+        onEscolherDia={escolherDiaNoAno}
         chaveHoje={chaveHoje}
+        chaveSelecionada={data}
         feriados={feriadosPorDia}
       />
     );
@@ -526,9 +615,27 @@ export function CadernoPage() {
 
   const titulosDireita = visao === 'semana' ? faixaDaSemanaTexto(civil, inicio) : dataPorExtenso(civil);
 
+  const folhaNode: ReactNode = folha ? (
+    <FolhaDiario
+      modo={folha}
+      rotuloVoltar="Voltar"
+      escritas={escritasDiario}
+      onSujo={alterarSujo}
+      onMudar={mudarFolha}
+    />
+  ) : null;
+
   const paginaDireita = (
       <PaginaDireita
         entradaAdesivos={<EntradaAdesivos soltos={soltos} />}
+      folha={folhaNode}
+      rascunhos={rascunhosNovos.filter((r) => !(folha?.tipo === 'nova' && folha.chave === r.chave)).map((r) => ({ chave: r.chave, titulo: r.rascunho.titulo.trim() || 'Sem título' }))}
+      onAbrirRascunho={(chave) => guardarDescarte(() => setFolha({ tipo: 'nova', chave }))}
+      notasDiario={notasDiario}
+      onAbrirNota={abrirNota}
+      onNovaNota={abrirNovaNota}
+      erroNotas={erroNotasDiario}
+      onTentarNotas={() => void diarioPeriodo.recarregar()}
       semana={visao === 'semana'}
       titulo={titulosDireita}
       estacao={estacaoDoMes(civil.mes)}
@@ -585,8 +692,29 @@ export function CadernoPage() {
         />
 
         <AvisoOffline />
-        <BarraAdesivosSoltos soltos={soltos} />
+        {!folha && <BarraAdesivosSoltos soltos={soltos} />}
         <p className="sr-only" aria-live="polite">{anuncioBusca}</p>
+
+        {lembretePendente !== null && folha && (
+          <div className="caderno__aviso" role="alert">
+            <p>Chegou um lembrete. Abrir agora descarta o texto que ainda não foi salvo.</p>
+            <div className="caderno__aviso-acoes">
+              <button
+                type="button"
+                className="botao-tentar"
+                onClick={() =>
+                  guardarDescarte(() => {
+                    setFolha(null);
+                    setLembretePendente(null);
+                    abrirLembrete(lembretePendente);
+                  })
+                }
+              >
+                Abrir lembrete
+              </button>
+            </div>
+          </div>
+        )}
 
         {aviso && (
           <div className="caderno__aviso" role="alert">
@@ -606,6 +734,7 @@ export function CadernoPage() {
 
         <div className="amostra__mesa entra" style={{ '--i': 2 } as CSSProperties}>
           <Caderno
+            ocultarNoCelular={folha ? 'esquerda' : undefined}
             paginaEsquerda={paginaEsquerda}
             paginaDireita={paginaDireita}
             abas={<AbasMeses mesSelecionado={civil.mes} mesAtual={civil.ano === hojeCivil.ano ? hojeCivil.mes : null} onEscolher={escolherMes} />}
@@ -613,8 +742,10 @@ export function CadernoPage() {
         </div>
       </div>
 
-      <CamadasSoltos soltos={soltos} />
-      <EscolhaAdesivo soltos={soltos} />
+      {!folha && <CamadasSoltos soltos={soltos} />}
+      {!folha && <EscolhaAdesivo soltos={soltos} />}
+
+      {dialogoDescarte}
 
       {janela?.tipo === 'formulario' && (
         <FormularioAtividade

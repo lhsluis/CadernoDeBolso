@@ -23,6 +23,8 @@ from routes.categories import bp as categories_bp
 from routes.colors import bp as colors_bp
 from routes.health import bp as health_bp
 from routes.invites import bp as invites_bp
+from routes.diary import bp as diary_bp
+from routes.diary import diary_body_limit
 from routes.notes import bp as notes_bp
 from routes.notificacoes import bp as notificacoes_bp
 from routes.page_stickers import bp as page_stickers_bp
@@ -136,6 +138,8 @@ def create_app(config_name: str | None = None) -> Flask:
 
     db.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)
+    # Antes do CSRF: ele lê o formulário e já consumiria o corpo com o limite padrão.
+    app.before_request(diary_body_limit)
     csrf.init_app(app)
     register_origin_check(app)
     limiter.init_app(app)
@@ -170,6 +174,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(activities_bp)
     app.register_blueprint(colors_bp)
     app.register_blueprint(notes_bp)
+    app.register_blueprint(diary_bp)
     app.register_blueprint(page_stickers_bp)
     app.register_blueprint(weather_bp)
     app.register_blueprint(push_bp)

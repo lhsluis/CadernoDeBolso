@@ -1,0 +1,963 @@
+/* Diário de notas: folhas pautadas (passo de 32 px), escrita, leitura, lista com virada de página e
+   o menu de amostra. Reaproveita os tokens do caderno (tokens.css) e o papel de caderno.css. */
+
+/* ---------- Pauta e folha ---------- */
+.diario-folha {
+  --pauta: 32px;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 var(--espaco-4) 0 var(--espaco-8);
+  background-color: var(--papel-claro);
+  background-image:
+    linear-gradient(to right, transparent 22px, rgb(164 70 46 / 0.22) 22px 23px, transparent 23px),
+    repeating-linear-gradient(to bottom, transparent 0 31px, var(--linha) 31px 32px);
+  background-size: 100% 100%, 100% var(--pauta);
+  color: var(--tinta);
+  font-family: 'Klee One', var(--fonte-titulo);
+}
+
+.diario-folha--nota,
+.diario-folha--lista {
+  display: flex;
+  /* A folha tem a altura do conteúdo (linhas + cabeçalho + número): nada é esticado nem cortado. */
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Escrita e leitura: a pauta vai até o pé do papel (só a lista tem altura fixa em linhas). */
+.diario-folha--nota { flex: 1 1 auto; }
+
+/* A entrada da folha gira e passa da borda por um instante: não pode criar rolagem lateral. */
+.caderno-real:has(.diario-editor) { overflow-x: clip; }
+
+.diario-folha__data {
+  height: var(--pauta);
+  margin: 0;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-texto);
+  font-size: 13px;
+  line-height: var(--pauta);
+}
+
+.diario-folha__titulo {
+  min-height: var(--pauta);
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: var(--pauta);
+  overflow-wrap: anywhere;
+}
+
+.diario-folha__numero {
+  flex: 0 0 var(--pauta);
+  height: var(--pauta);
+  margin: 0;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-texto);
+  font-size: 13px;
+  line-height: var(--pauta);
+  text-align: center;
+}
+
+.diario-folha--vazia {
+  flex: 1 1 auto;
+  min-height: 60vh;
+}
+
+/* ---------- Escrita ---------- */
+.diario-editor,
+.diario-leitura {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.diario-editor__titulo {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: var(--pauta);
+  min-height: var(--pauta);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tinta);
+  font-family: var(--fonte-titulo);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: var(--pauta);
+}
+
+.diario-editor__titulo::placeholder,
+.diario-editor__corpo::placeholder {
+  color: var(--tinta-suave);
+  opacity: 0.65;
+}
+
+/* Corpo: pauta no próprio campo, com fundo "local", para as linhas rolarem junto com o texto. */
+.diario-editor__corpo {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 288px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--linha) 31px 32px);
+  background-attachment: local;
+  background-size: 100% var(--pauta);
+  color: var(--tinta);
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 19px;
+  line-height: var(--pauta);
+  resize: none;
+  overflow-wrap: anywhere;
+}
+
+.diario-editor__titulo:focus,
+.diario-editor__corpo:focus {
+  outline: none;
+  box-shadow: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+/* Foco: a margem e a pauta do campo ficam um tom mais fortes (sem cor de fundo). */
+.diario-folha--escrita:focus-within {
+  background-image:
+    linear-gradient(to right, transparent 22px, rgb(164 70 46 / 0.6) 22px 23px, transparent 23px),
+    repeating-linear-gradient(to bottom, transparent 0 31px, var(--linha) 31px 32px);
+}
+
+.diario-editor__corpo:focus {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--linha-forte) 31px 32px);
+}
+
+.diario-editor__rodape {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espaco-2) var(--espaco-3);
+  margin-top: var(--espaco-3);
+}
+
+.diario-editor__avisos {
+  min-width: 0;
+}
+
+.diario-editor__dica,
+.diario-contador {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 14px;
+}
+
+.diario-contador {
+  color: var(--erro);
+}
+
+/* ---------- Leitura ---------- */
+.diario-leitura .diario-folha--nota {
+  flex: 1 0 auto;
+}
+
+.diario-leitura__corpo {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding-bottom: var(--pauta);
+  color: var(--tinta);
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 19px;
+  line-height: var(--pauta);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Botões ---------- */
+.diario-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  justify-content: flex-end;
+  margin-top: var(--espaco-3);
+}
+
+.diario-botao,
+.diario-botao-nota {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio-pill);
+  background-color: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.diario-botao--principal {
+  border-style: solid;
+  border-color: var(--salvia);
+  background-color: var(--salvia);
+}
+
+.diario-botao--perigo {
+  color: var(--erro);
+}
+
+.diario-botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.diario-botao:focus-visible,
+.diario-botao-nota:focus-visible,
+.diario-link:focus-visible,
+.diario-lista__linha:focus-visible,
+.diario-controles__seta:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* "Nota": pastel lavanda, a mesma forma do "+ post-it". */
+.diario-botao-nota {
+  background-color: var(--lavanda);
+  border-style: dashed;
+}
+
+.postits__cabecalho:has(.postits__acoes--com-nota) {
+  flex-wrap: wrap;
+}
+
+.postits__acoes--com-nota {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+}
+
+/* ---------- Links das notas (entre as atividades e os post-its) ---------- */
+.diario-links {
+  margin-top: var(--espaco-5);
+}
+
+.diario-links__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.diario-links__lista {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  --bolinha-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6.2 1.1c2.6-.3 4.6 1.9 4.6 4.4s-1.6 4.7-4.4 5.2C3.7 11.2 1.2 9.6 1.1 6.6 1 3.6 3.3 1.4 6.2 1.1z'/%3E%3C/svg%3E");
+  --bolinha-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.3 2.6c2.2-.9 5.6-1 7.4.2 1.2.8 1 3.6.6 5.4-.4 1.7-2.6 1.6-4.5 1.3C4 9.2 2 9.5 1.6 7.6 1.2 5.8 1.5 3.4 2.3 2.6z'/%3E%3C/svg%3E");
+  --bolinha-c: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1.4c1.9 1.6 4.4 3.3 4.2 5.7-.2 2.1-2 3.6-4.2 3.5C3.7 10.5 1.8 9.2 1.8 6.9 1.8 4.6 4.1 3 6 1.4z'/%3E%3C/svg%3E");
+}
+
+/* Bolinha à mão: uma máscara com três formas irregulares, trocadas pela posição do item (sem aleatoriedade). */
+.diario-links__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  min-width: 0;
+  padding-left: 22px;
+}
+
+.diario-links__item::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  /* Alinhada à primeira linha do link (o link tem 44 px de altura, com o texto no alto). */
+  top: 15px;
+  width: 12px;
+  height: 12px;
+  background-color: var(--tinta);
+  -webkit-mask: var(--bolinha-a) center / contain no-repeat;
+  mask: var(--bolinha-a) center / contain no-repeat;
+}
+
+.diario-links__item:nth-child(3n + 2)::before {
+  -webkit-mask: var(--bolinha-b) center / contain no-repeat;
+  mask: var(--bolinha-b) center / contain no-repeat;
+}
+
+.diario-links__item:nth-child(3n)::before {
+  -webkit-mask: var(--bolinha-c) center / contain no-repeat;
+  mask: var(--bolinha-c) center / contain no-repeat;
+}
+
+
+.diario-links__dia {
+  flex: 0 0 56px;
+  width: 56px;
+  color: var(--tinta-suave);
+  font-size: 13px;
+}
+
+.diario-link {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espaco-3);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.diario-link__texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: 'Klee One', var(--fonte-titulo);
+  font-size: 17px;
+  line-height: 1.35;
+  padding-bottom: 5px; /* sem isto o recorte corta a onda do sublinhado */
+}
+
+/* Sublinhado à mão: fica num trecho inline dentro do título (o box com recorte não pinta a decoração). */
+.diario-link__traco {
+  text-decoration: underline wavy;
+  text-decoration-color: var(--tinta-suave);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Lista de todas as notas ---------- */
+/* Duração da virada numa única variável (850 ms; a mesma constante está em paginacao.ts). Coluna única: 420 ms x 850/600 = 595 ms. */
+.diario-lista-tela {
+  --diario-virada: 850ms;
+  --diario-virada-coluna: 595ms;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  touch-action: pan-y;
+}
+
+/* Coluna única: a página que entra usa a duração proporcional da virada (ver --diario-virada-coluna). */
+.diario-lista-tela .caderno-virar {
+  animation-duration: var(--diario-virada-coluna);
+}
+
+.diario-lista__lado {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.diario-folha--lista {
+  /* Sem altura mínima pela janela: a folha ocupa o papel que o livro der (em janela baixa, cabe menos linhas). */
+  min-height: 0;
+  padding-right: var(--espaco-3);
+}
+
+.diario-lista__cabecalho {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  column-gap: var(--espaco-3);
+  height: 64px;
+  overflow: hidden;
+}
+
+.diario-lista__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: var(--pauta);
+}
+
+.diario-lista__quantidade,
+.diario-lista__continua {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-texto);
+  font-size: 14px;
+  line-height: var(--pauta);
+}
+
+.diario-lista__corpo {
+  /* Altura vinda das linhas (style): cada linha da pauta é uma linha de lista; nada é cortado nem esticado. */
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.diario-lista__linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diario-lista__linhas > li {
+  height: var(--pauta);
+}
+
+.diario-lista__mes {
+  font-family: var(--fonte-titulo);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: var(--pauta);
+  color: var(--tinta-suave);
+}
+
+.diario-lista__linha {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--pauta);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  line-height: var(--pauta);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.diario-lista__linha:hover {
+  background-color: rgb(242 222 155 / 0.35);
+}
+
+.diario-lista__linha > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diario-lista__data {
+  flex: 0 0 56px;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-texto);
+  font-size: 13px;
+}
+
+.diario-lista__titulo-nota {
+  flex: 0 0 auto;
+  max-width: 75%;
+  font-family: var(--fonte-titulo);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.diario-lista__trecho {
+  flex: 1 1 0;
+  margin-left: var(--espaco-2);
+  color: var(--tinta-suave);
+  font-family: var(--fonte-texto);
+  font-size: 14px;
+}
+
+.diario-lista__vazio {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-titulo);
+  font-size: 18px;
+  line-height: var(--pauta);
+}
+
+.diario-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-3);
+}
+
+.diario-controles__seta {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio-pill);
+  background-color: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.diario-controles__seta:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.diario-controles__texto {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 14px;
+}
+
+/* ---------- Virada de página (duas páginas, computador): a folha gira em torno da lombada ---------- */
+.diario-virada {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  perspective: 1600px;
+  pointer-events: none;
+}
+
+.diario-virada__folha {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  transform-style: preserve-3d;
+}
+
+.diario-virada--direita .diario-virada__folha {
+  left: 0;
+  transform-origin: left center;
+}
+
+.diario-virada--esquerda .diario-virada__folha {
+  right: 0;
+  transform-origin: right center;
+}
+
+.diario-virada__face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: var(--espaco-6) var(--espaco-8);
+  background-color: var(--papel-claro);
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.diario-virada__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, rgb(63 74 90 / 0.25), transparent 60%);
+  opacity: 0;
+}
+
+.diario-virada__face--verso {
+  transform: rotateY(180deg);
+}
+
+.diario-virada__folha--avancar {
+  animation: diario-virar-avancar var(--diario-virada) var(--curva) both;
+}
+
+.diario-virada__folha--voltar {
+  animation: diario-virar-voltar var(--diario-virada) var(--curva) both;
+}
+
+.diario-virada__folha--avancar .diario-virada__face::after,
+.diario-virada__folha--voltar .diario-virada__face::after {
+  animation: diario-sombra var(--diario-virada) var(--curva) both;
+}
+
+@keyframes diario-virar-avancar {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes diario-virar-voltar {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+@keyframes diario-sombra {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Confirmação (usa o diálogo do caderno) ---------- */
+.diario-dialogo:not([open]) {
+  display: none;
+}
+
+.diario-dialogo[open] {
+  display: grid;
+  place-items: center;
+  padding: var(--espaco-4);
+  box-sizing: border-box;
+}
+
+.diario-confirma {
+  box-sizing: border-box;
+  width: min(420px, 100%);
+  padding: var(--espaco-6);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-lg);
+  background-color: var(--papel-claro);
+  box-shadow: var(--sombra-elevada);
+}
+
+.diario-confirma__pergunta {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Amostra: faixa de telas, menu Conta e cartão do Perfil ---------- */
+.amostra-telas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-3);
+  padding: var(--espaco-2) 0 0;
+}
+
+.amostra-telas__botao {
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio-pill);
+  background-color: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.amostra-telas__botao[aria-pressed='true'] {
+  border-style: solid;
+  background-color: var(--manteiga);
+}
+
+.amostra-telas__quantidade {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--tinta-suave);
+}
+
+.amostra-telas__quantidade select {
+  min-height: 44px;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-sm);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.amostra-perfil {
+  display: grid;
+  gap: var(--espaco-4);
+  max-width: 640px;
+  margin: var(--espaco-6) auto 0;
+}
+
+.amostra-perfil__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-3);
+  min-height: 56px;
+  padding: 0 var(--espaco-4);
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio);
+  background-color: var(--lavanda);
+  color: var(--tinta);
+  font: inherit;
+  font-family: var(--fonte-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.amostra-perfil__quantidade {
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+
+.amostra-volta {
+  justify-self: start;
+}
+
+/* ---------- Tamanhos: celular e tablet de uma coluna (uma página por vez) ---------- */
+/* Celular: o título leva a linha inteira; o trecho só aparece com espaço de sobra (tablet e computador). */
+@media (max-width: 639px) {
+  .diario-lista__trecho {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .livro--oculta-esquerda .livro__pagina--esquerda,
+  .livro--oculta-direita .livro__pagina--direita {
+    display: none;
+  }
+
+  .diario-folha {
+    padding-left: var(--espaco-6);
+  }
+
+  /* Folha da nota ocupa o papel até perto da barra de baixo (a capa acompanha). */
+  /* A capa ocupa a altura da tela (a amostra é alta); a página da direita estica até o pé dela. */
+  .livro--oculta-esquerda .livro__paginas {
+    flex: 0 0 auto;
+  }
+
+  .livro--oculta-esquerda .livro__pagina--direita {
+    display: flex;
+    flex-direction: column;
+    /* Tablet em pé: o papel desce até perto do pé da tela, como as visões do caderno. */
+    min-height: calc(100dvh - 140px);
+  }
+
+  /* Celular: a folha vai até perto da barra de visões de baixo (a barra mede cerca de 70 px). */
+  @media (max-width: 639px) {
+    .livro--oculta-esquerda .livro__pagina--direita {
+      min-height: calc(100dvh - 150px);
+    }
+  }
+
+  /* A folha enche a página da direita até o pé dela (o papel não termina antes da tela). */
+  .livro--oculta-esquerda .livro__pagina--direita > .pagina-direita--folha {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .livro--oculta-esquerda .livro__pagina--direita > .pagina-direita--folha > .diario-editor,
+  .livro--oculta-esquerda .livro__pagina--direita > .pagina-direita--folha > .diario-leitura,
+  .livro--oculta-esquerda .livro__pagina--direita > .pagina-direita--folha > .diario-aviso-folha {
+    flex: 1 1 auto;
+  }
+
+  .livro--oculta-esquerda .livro__pagina--direita > .pagina-direita {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Duas páginas: a virada é a da folha que gira, não a da coluna. */
+  .diario-lista__lado {
+    animation: none;
+  }
+
+  .diario-virada__face {
+    padding: var(--espaco-6) var(--espaco-8);
+  }
+
+  .diario-folha--lista {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diario-virada {
+    display: none;
+  }
+
+  .diario-lista__lado {
+    animation: none;
+  }
+}
+
+.conta__item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Amostra: o título fica numa linha e o menu Conta vai para a direita do cabeçalho. */
+.amostra__topo .amostra__titulo {
+  white-space: nowrap;
+}
+
+.amostra__topo .conta {
+  margin-left: auto;
+}
+
+/* Tablet e computador: o cabeçalho fica numa linha (título, Hoje e Conta). */
+@media (min-width: 640px) {
+  .amostra__topo {
+    flex-wrap: nowrap;
+  }
+}
+
+/* ---------- Diário no caderno real: erro, folha e tela de Notas ---------- */
+.diario-editor__erro {
+  margin: 0;
+  color: var(--erro, #9b2c2c);
+  font-size: 15px;
+}
+
+.diario-links--erro {
+  display: grid;
+  gap: var(--espaco-2);
+  justify-items: start;
+}
+
+.diario-links--erro p {
+  margin: 0;
+}
+
+.notas-real__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-3);
+  margin-bottom: var(--espaco-3);
+}
+
+
+.pagina-direita--folha {
+  min-width: 0;
+}
+
+/* ---------- Aviso de recuperação, rascunhos e Notas ---------- */
+.diario-aviso {
+  display: grid;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-2);
+  padding: var(--espaco-2) 0;
+  font-size: 15px;
+}
+
+.diario-aviso p {
+  margin: 0;
+}
+
+.diario-rascunhos {
+  display: grid;
+  gap: 2px;
+  margin: var(--espaco-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diario-rascunho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espaco-2);
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.diario-rascunho__dia {
+  min-width: 56px;
+  font-size: 13px;
+}
+
+.diario-rascunho__titulo {
+  color: var(--tinta);
+  font-style: italic;
+}
+
+/* ---------- Notas (/notas): a folha e os controles de página cabem na tela, sem rolagem ---------- */
+/* Tela de Notas: a folha e os controles ocupam a janela abaixo do cabeçalho do app (altura medida em NotasPage). */
+.amostra.notas-real {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--cabecalho-altura, 80px));
+  min-height: 0;
+  box-sizing: border-box;
+  padding-top: 0;
+  padding-bottom: var(--espaco-2);
+}
+
+.notas-real .amostra__conteudo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.notas-real__barra {
+  flex: 0 0 auto;
+  padding: var(--espaco-1, 4px) var(--espaco-4);
+}
+
+.notas-real__mesa {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Papel e folha sem recorte: se a janela for baixa, a página rola para mostrar o que ficou de fora. */
+.notas-real__mesa .diario-lista-tela,
+.notas-real__mesa .livro,
+.notas-real__mesa .livro__paginas,
+.notas-real__mesa .livro__pagina {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* Controles de página: tamanho do conteúdo, sempre visíveis no pé da página. */
+.notas-real__mesa .diario-controles {
+  flex: 0 0 auto;
+}
+
+/* Página de Notas: o contêiner do app não acrescenta rodapé (a folha e os controles terminam dentro da janela). */
+.app:has(> .notas-real) {
+  min-height: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}

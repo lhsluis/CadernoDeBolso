@@ -415,3 +415,8 @@
   outline: 2px solid var(--tinta);
   outline-offset: 2px;
 }
+
+/* Coluna única: a rolagem até a página da direita (toque num dia do Ano) para abaixo das abas fixas. */
+.caderno-real .pagina-direita {
+  scroll-margin-top: 72px;
+}

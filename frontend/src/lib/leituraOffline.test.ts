@@ -48,6 +48,13 @@ describe('caminhoGuardavel', () => {
     expect(caminhoGuardavel('/weather/forecast')).toBe(true);
   });
 
+  it('aceita as notas do diário: a lista, o intervalo e cada nota aberta', () => {
+    expect(caminhoGuardavel('/diary')).toBe(true);
+    expect(caminhoGuardavel('/diary?from=2026-01-01&to=2026-01-07')).toBe(true);
+    expect(caminhoGuardavel('/diary/12')).toBe(true);
+    expect(caminhoGuardavel('/diary/abc')).toBe(false);
+  });
+
   it('nunca aceita login, 2FA, passkeys, convites, CSRF, segredos ou códigos de recuperação', () => {
     for (const caminho of [
       '/auth/csrf',
@@ -237,5 +244,37 @@ describe('uso offline por caminho', () => {
     marcarUsoOffline('/activities?from=a&to=b', 1000);
     zerarUsoOffline();
     expect(usoOffline()).toBeNull();
+  });
+});
+
+describe('notas do diário offline', () => {
+  let storage: ReturnType<typeof criarStorage>;
+
+  beforeEach(() => {
+    storage = criarStorage();
+    (globalThis as { window?: unknown }).window = { localStorage: storage };
+    reiniciarLeituraOfflineParaTestes();
+    iniciarSessaoOffline(1);
+  });
+
+  afterEach(() => {
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it('guarda só as notas abertas mais recentes', () => {
+    for (let id = 1; id <= 12; id++) gravar(`/diary/${id}`, { id, body: 'x' }, T + id);
+    expect(lerLeitura('/diary/12', T + 100)).not.toBeNull();
+    expect(lerLeitura('/diary/1', T + 100)).toBeNull();
+    expect(lerLeitura('/diary/2', T + 100)).toBeNull();
+    expect(lerLeitura('/diary/3', T + 100)).not.toBeNull();
+  });
+
+  it('sem espaço, sai primeiro a nota aberta e não a lista de resumos', () => {
+    gravar('/activities?from=2026-01-01&to=2026-12-31', { itens: 'a' }, T);
+    gravar('/diary', [{ id: 1 }], T + 1);
+    gravar('/diary/1', { body: 'x'.repeat(LIMITE_LEITURA_OFFLINE - 2000) }, T + 2);
+    gravar('/diary/2', { body: 'y'.repeat(5000) }, T + 3);
+    expect(lerLeitura('/diary', T + 4)).not.toBeNull();
+    expect(lerLeitura('/activities?from=2026-01-01&to=2026-12-31', T + 4)).not.toBeNull();
   });
 });

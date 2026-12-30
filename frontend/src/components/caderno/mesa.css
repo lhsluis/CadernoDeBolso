@@ -285,6 +285,7 @@ html:has(.amostra) {
 @media (min-width: 640px) {
   .amostra__barra {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--espaco-4);

@@ -1,6 +1,6 @@
 // Armazéns por usuário. Trocar de usuário (ou sair) cria armazéns novos: nunca se vê dado de outra pessoa.
 import { criarArmazem, type Armazem } from './armazem';
-import type { Atividade, Categoria, Nota, Previsao } from '../../../api/types';
+import type { Atividade, Categoria, DiarioCompleto, Nota, Previsao, ResumoDiario } from '../../../api/types';
 
 export interface Armazens {
   atividades: Armazem<Atividade[]>;
@@ -8,6 +8,10 @@ export interface Armazens {
   categorias: Armazem<Categoria[]>;
   cores: Armazem<string[]>;
   previsao: Armazem<Previsao | null>;
+  /** Resumos do diário por intervalo (e a chave 'todas'). */
+  diario: Armazem<ResumoDiario[]>;
+  /** Notas completas do diário, por id. */
+  diarioNota: Armazem<DiarioCompleto>;
 }
 
 interface Sessao {
@@ -24,6 +28,8 @@ function criarArmazens(): Armazens {
     categorias: criarArmazem<Categoria[]>(),
     cores: criarArmazem<string[]>(),
     previsao: criarArmazem<Previsao | null>(),
+    diario: criarArmazem<ResumoDiario[]>(),
+    diarioNota: criarArmazem<DiarioCompleto>(),
   };
 }
 

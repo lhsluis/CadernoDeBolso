@@ -58,6 +58,22 @@ export default defineConfig({
       },
     },
     {
+      // Notas do diário no caderno real: computador, celular e tablet em pé (810 x 1080), cada um com IP próprio.
+      name: 'diario',
+      testMatch: /diario\.spec\.ts/,
+      use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.90' } },
+    },
+    {
+      name: 'diario-celular',
+      testMatch: /diario\.spec\.ts/,
+      use: { viewport: { width: 390, height: 844 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.91' } },
+    },
+    {
+      name: 'diario-tablet',
+      testMatch: /diario\.spec\.ts/,
+      use: { viewport: { width: 810, height: 1080 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.92' } },
+    },
+    {
       name: 'impressao',
       testMatch: /impressao\.spec\.ts/,
       use: { viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.60' } },

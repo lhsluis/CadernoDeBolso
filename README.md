@@ -38,6 +38,7 @@ Resumo em inglês no fim deste arquivo.
 - **Atividades** com cor, horário, observação e repetição (diária, semanal ou mensal). Você pode alterar ou cancelar só uma ocorrência.
 - **Categorias e cores** próprias de cada pessoa.
 - **Post-its e adesivos** nos dias, para anotar o que não cabe numa atividade.
+- **Notas do diário**: um título e um texto por dia, escritos pelo botão "Nota" (ao lado de "+ post-it"). A nota fica no dia selecionado, também na Semana, e aparece como link entre as atividades e os post-its. Todas as notas ficam numa lista em páginas, no menu Conta e no Perfil. Sem internet, as notas já lidas continuam visíveis.
 - **Adesivos soltos**: cole emojis em qualquer lugar da página (dia, semana, mês ou ano), como num caderno de papel. Até 20 por página. Toque em "Adesivos" no cabeçalho dos post-its para mexer: arraste (também de uma página para a outra), gire, troque o tamanho e desfaça. Fora do modo, eles não atrapalham nada.
 - **Previsão do tempo** pela cidade escolhida (opcional, veja [Privacidade](#privacidade)).
 - **Lembretes**: no campo "Lembrar" da atividade, escolha até dois avisos: na hora, 10 minutos, 30 minutos, 1 hora ou 1 dia antes. Atividade sem horário também pode lembrar no dia, às 8h ou na véspera, às 20h.

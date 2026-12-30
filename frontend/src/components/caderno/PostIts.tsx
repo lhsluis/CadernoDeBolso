@@ -34,6 +34,8 @@ export interface PostItsProps {
   entradaAdesivos?: ReactNode;
   /** Feriados do período, só leitura: saem antes dos post-its do usuário e não contam no limite. */
   feriados?: PostItFeriado[];
+  /** Botão extra ao lado de "+ post-it" (ex.: Nota do diário). Sem ele, o cabeçalho não muda. */
+  acaoNota?: ReactNode;
 }
 
 const LIMITE_TEXTO = 1000;
@@ -81,7 +83,7 @@ function posicaoInicial(indice: number, largura: number, altura: number): [numbe
  * adesivos: arrastar (mouse ou toque), setas do teclado ou botões. Se a ação falhar (por exemplo,
  * limite de post-its), a mensagem aparece no papel e ele continua aberto.
  */
-export function PostIts({ notas, onCriar, onEditar, onExcluir, entradaAdesivos, feriados = [] }: PostItsProps) {
+export function PostIts({ notas, onCriar, onEditar, onExcluir, entradaAdesivos, feriados = [], acaoNota }: PostItsProps) {
   const idBase = useId();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -201,8 +203,9 @@ export function PostIts({ notas, onCriar, onEditar, onExcluir, entradaAdesivos, 
         <h3 id={`${idBase}-titulo`} className="postits__titulo">
           Post-its
         </h3>
-        <div className="postits__acoes">
+        <div className={acaoNota ? 'postits__acoes postits__acoes--com-nota' : 'postits__acoes'}>
           {entradaAdesivos}
+          {acaoNota}
           <button
             type="button"
             className="postits__novo"

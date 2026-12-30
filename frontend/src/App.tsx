@@ -10,6 +10,7 @@ import { TrocarSenhaPage } from './features/auth/TrocarSenhaPage';
 import { ConvitesPage } from './features/convites/ConvitesPage';
 import { CadernoPage } from './features/caderno/CadernoPage';
 import { PerfilPage } from './features/perfil/PerfilPage';
+import { NotasPage } from './features/notas/NotasPage';
 import { PwaAtualizacao } from './features/pwa/PwaAtualizacao';
 import { ouvirAberturaDeLembrete } from './features/lembretes/abrirLembrete';
 import { ouvirRenovacaoDeAparelho } from './features/lembretes/renovacao';
@@ -86,6 +87,7 @@ export default function App() {
         }
       >
         <Route path="/perfil" element={<PerfilPage />} />
+        <Route path="/notas" element={<NotasPage />} />
         <Route path="/convites" element={<ConvitesPage />} />
         <Route
           path="/ajuda"

@@ -6,6 +6,7 @@ import { authApi } from '../../api/auth';
 import { isTwoFactorChallenge, type ChangePasswordPayload, type LoginPayload, type RegisterPayload, type TwoFactorProof, type UpdateMePayload, type User } from '../../api/types';
 import { obterAsserção } from '../../lib/webauthn';
 import { apagarLeituraOffline, guardarUsuarioDoLogin, iniciarSessaoOffline } from '../../lib/leituraOffline';
+import { apagarRascunhosDoDiario } from '../../components/caderno/diario/rascunho';
 import { registrarLoginDeCena } from '../../lib/cenas';
 
 /** 'two_factor': senha certa, falta o código da etapa 2 (loginTwoFactor). */
@@ -130,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (erro) {
       if (erro instanceof ApiError && erro.status === 401) {
         apagarLeituraOffline();
+        apagarRascunhosDoDiario();
         encerrarSessaoDeNotificacoes();
         setUser(null);
         setStatus('anonymous');
@@ -138,6 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw erro;
     }
     apagarLeituraOffline();
+    // Sair de propósito apaga os rascunhos deste aparelho (sessão expirada sozinha não passa por aqui).
+    apagarRascunhosDoDiario();
     encerrarSessaoDeNotificacoes();
     setUser(null);
     setStatus('anonymous');

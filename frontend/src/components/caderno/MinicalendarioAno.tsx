@@ -16,10 +16,12 @@ export interface MinicalendarioAnoProps {
   chaveHoje?: string | null;
   /** Feriados e pontos facultativos por dia (vazio quando desligados). */
   feriados?: Record<string, Feriado[]>;
+  /** Chave AAAA-MM-DD do dia escolhido na página da direita: ganha fundo e aria-pressed. */
+  chaveSelecionada?: string | null;
 }
 
 /** Doze minicalendários do ano, com um ponto de cor nos dias que têm atividade. */
-export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, onEscolherMes, onEscolherDia, chaveHoje = null, feriados = {} }: MinicalendarioAnoProps) {
+export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, onEscolherMes, onEscolherDia, chaveHoje = null, feriados = {}, chaveSelecionada = null }: MinicalendarioAnoProps) {
   return (
     <ul className="ano-minis">
       {NOMES_MESES.map((nome, mes) => {
@@ -33,7 +35,8 @@ export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, 
             {celulas.map((celula) => {
               const tarefas = tarefasPorDia[celula.chave] ?? [];
               const feriadosDia = celula.doMes ? (feriados[celula.chave] ?? []) : [];
-              const classes = `mini__dia${celula.doMes ? '' : ' mini__dia--fora'}${celula.doMes && celula.chave === chaveHoje ? ' mini__dia--hoje' : ''}${feriadosDia.length ? ' mini__dia--feriado' : ''}`;
+              const selecionado = celula.doMes && celula.chave === chaveSelecionada;
+              const classes = `mini__dia${celula.doMes ? '' : ' mini__dia--fora'}${celula.doMes && celula.chave === chaveHoje ? ' mini__dia--hoje' : ''}${feriadosDia.length ? ' mini__dia--feriado' : ''}${selecionado ? ' mini__dia--selecionado' : ''}`;
               const textoFeriado = feriadosDia.length ? `, ${rotuloFeriados(feriadosDia)}` : '';
               const conteudo = (
                 <>
@@ -54,6 +57,8 @@ export function MinicalendarioAno({ ano, inicio, mesSelecionado, tarefasPorDia, 
                   key={celula.chave}
                   type="button"
                   className={`${classes} mini__dia--botao`}
+                  aria-pressed={selecionado}
+                  aria-current={celula.chave === chaveHoje ? 'date' : undefined}
                   aria-label={`${celula.dia} de ${NOMES_MESES[mes].toLowerCase()}, ${tarefas.length === 1 ? '1 tarefa' : `${tarefas.length} tarefas`}${textoFeriado}`}
                   onClick={() => onEscolherDia(celula)}
                 >

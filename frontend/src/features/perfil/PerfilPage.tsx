@@ -10,6 +10,7 @@ import { validarSenha } from '../../lib/senha';
 import { useAuth } from '../auth/AuthContext';
 import { LembretesAparelho } from '../lembretes/LembretesAparelho';
 import { MinhaCidade } from './MinhaCidade';
+import { NotasNoPerfil } from './NotasNoPerfil';
 import { SegurancaConta } from './SegurancaConta';
 
 type Mensagem = { tom: 'sucesso' | 'erro'; texto: string } | null;
@@ -124,6 +125,8 @@ export function PerfilPage() {
       </section>
 
       <MinhaCidade />
+
+      <NotasNoPerfil />
 
       <section className="papel folha" aria-labelledby="senha-titulo">
         <h2 id="senha-titulo" className="titulo-secao titulo-secao--menor">

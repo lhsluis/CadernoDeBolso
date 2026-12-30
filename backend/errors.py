@@ -51,6 +51,7 @@ PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED"
 PUSH_UNAVAILABLE = "PUSH_UNAVAILABLE"
 PUSH_DEVICE_LIMIT = "PUSH_DEVICE_LIMIT"
 RESET_LINK_INVALID = "RESET_LINK_INVALID"
+DIARY_LIMIT_REACHED = "DIARY_LIMIT_REACHED"
 
 STATUS_BY_CODE = {
     UNAUTHENTICATED: 401,
@@ -73,6 +74,7 @@ STATUS_BY_CODE = {
     ACTIVITY_LIMIT_REACHED: 409,
     COLOR_LIMIT_REACHED: 409,
     NOTE_LIMIT_REACHED: 409,
+    DIARY_LIMIT_REACHED: 409,
     PAGE_STICKER_LIMIT_REACHED: 409,
     WEATHER_UNAVAILABLE: 503,
     TOTP_INVALID: 400,
@@ -116,6 +118,7 @@ DEFAULT_MESSAGES = {
     ACTIVITY_LIMIT_REACHED: "Limite de 20000 atividades atingido.",
     COLOR_LIMIT_REACHED: "Limite de 24 cores salvas atingido. Remova uma para salvar outra.",
     NOTE_LIMIT_REACHED: "Limite de 12 post-its neste dia ou nesta semana. Apague um para criar outro.",
+    DIARY_LIMIT_REACHED: "Limite de notas atingido. Neste dia são 20 notas e na conta são 5000. Apague uma para criar outra.",
     PAGE_STICKER_LIMIT_REACHED: "Esta página já tem 20 adesivos. Tire um para colar outro.",
     WEATHER_UNAVAILABLE: "Previsão do tempo indisponível no momento.",
     TOTP_INVALID: "Código inválido. Confira o app autenticador e tente de novo.",

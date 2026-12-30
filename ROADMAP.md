@@ -94,6 +94,7 @@ Status em 2026-12-29:
 - [x] Busca de atividades salva no servidor
 - [x] Tela de busca de atividades
 - [x] Busca que abre o dia da atividade e a centraliza na tela
+- [x] Correção: na visão Ano, tocar num dia mostra o conteúdo dele na página da direita, como no Mês, em vez de abrir a visão Dia
 - [ ] Teste do usuário nas telas reais *(em andamento)*
 
 ## Fase 5 · PWA e conta · em andamento
@@ -135,6 +136,7 @@ Status em 2026-12-29:
 - [x] Caderno com o celular deitado (semana em sete colunas, cabeçalho compacto)
 - [x] Impressão em PDF
 - [x] Feriado como post-it na página direita e fita crepe em todos os post-its
+- [x] Notas de diário por dia, com lista em páginas no menu Conta e no Perfil
 
 ## Depois da v1 · planejada
 

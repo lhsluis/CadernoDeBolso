@@ -2,7 +2,7 @@
 // Regras: cada rótulo em `rotulos` tem de existir no código do app (ajuda.test.ts confere); cada `ver.rota`
 // tem de ser rota real; ids de seções, blocos e guias são únicos (viram âncoras). Escreva o que se VÊ na tela.
 
-export type RotaAjuda = '/' | '/perfil' | '/convites';
+export type RotaAjuda = '/' | '/perfil' | '/convites' | '/notas';
 
 export interface AcaoAjuda {
   rotulo: string;
@@ -233,6 +233,29 @@ export const SECOES: readonly Secao[] = [
             rotulos: ['+ post-it', 'Excluir', 'Editar post-it'],
           },
           {
+            id: 'notas-do-dia',
+            pergunta: 'Quero escrever uma nota no diário do dia',
+            passos: [
+              'Toque em "Nota" (o botão com lápis), ao lado de "+ post-it".',
+              'Escreva o título e o texto. A nota vai para o dia selecionado, mesmo na visão Semana.',
+              'Toque em "Salvar nota". Se der erro, o texto continua na folha: tente de novo.',
+              'A nota aparece como link entre as atividades e os post-its. Toque nela para ler, editar ou excluir.',
+              'Enquanto você escreve, o texto fica guardado neste aparelho como rascunho. Se a página fechar ou a conexão cair, abra "Nota" no mesmo dia de novo e o texto volta; sair da conta apaga o rascunho.',
+            ],
+            rotulos: ['Nota', 'Salvar nota', 'Título da nota', 'Excluir', 'Começar em branco'],
+          },
+          {
+            id: 'notas-lista',
+            pergunta: 'Quero ver todas as minhas notas de uma vez',
+            passos: [
+              'No menu Conta, toque em "Notas". No Perfil, há o link "Ver as notas".',
+              'As notas aparecem em duas páginas (uma no celular). Use as setas para virar a página.',
+              'Toque numa nota para ler. "Voltar às notas" volta à lista; "Ver o dia" leva ao caderno, nesse dia.',
+            ],
+            rotulos: ['Notas', 'Voltar às notas', 'Ver o dia'],
+            ver: { rotulo: 'Abrir as Notas', rota: '/notas' },
+          },
+          {
             id: 'previsao',
             pergunta: 'Quero ver a previsão e as dicas',
             passos: [
@@ -266,6 +289,7 @@ export const SECOES: readonly Secao[] = [
             pergunta: 'Quero trocar de visão, de mês ou de ano',
             passos: [
               'Na barra de visões, toque em "Ano", "Mês", "Semana" ou "Dia".',
+              'No Ano, tocar num dia mostra o dia na página da direita e a visão continua sendo o Ano. Para abrir o mês inteiro, toque no nome do mês.',
               'Use as setas ‹ e › ao lado do título para ir ao mês ou ao dia anterior ou seguinte.',
               'Toque em "Hoje" para voltar à data de hoje, em qualquer visão.',
             ],

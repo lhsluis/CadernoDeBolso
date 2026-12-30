@@ -771,6 +771,12 @@
   box-shadow: inset 0 0 0 1.5px var(--tinta);
 }
 
+/* Dia escolhido na página da direita: faixa de marca-texto, sem círculo (o círculo é o de hoje). */
+.mini__dia--selecionado {
+  background-color: rgb(242 222 155 / 0.75);
+  font-weight: 700;
+}
+
 .mini--com-dias .mini__titulo {
   display: inline-block;
   width: auto;

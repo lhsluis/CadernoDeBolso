@@ -528,3 +528,51 @@ class RemindersIn(StrictModel):
     # Fuso IANA do navegador: gravado ao salvar um lembrete (o sino não depende de aparelho inscrito).
     timezone: str | None = Field(default=None, max_length=64)
 
+
+
+DIARY_TITLE_MAX = 120
+DIARY_BODY_MAX = 20000
+_LINE_BREAKS = re.compile(r"[\r\n\v\f\x85\u2028\u2029]")
+
+
+def _normalize_diary_title(value: object) -> object:
+    """Quebra de linha vira espaço; sobra das pontas sai. Tamanho é checado depois."""
+    if not isinstance(value, str):
+        return value
+    return _LINE_BREAKS.sub(" ", value).strip()
+
+
+def _normalize_diary_body(value: object) -> object:
+    """Normaliza \\r\\n e \\r para \\n. Linhas em branco e recuos do meio do texto ficam como estão."""
+    if not isinstance(value, str):
+        return value
+    return value.replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+DiaryTitle = Annotated[
+    str,
+    BeforeValidator(_normalize_diary_title),
+    StringConstraints(min_length=1, max_length=DIARY_TITLE_MAX),
+]
+DiaryBody = Annotated[
+    str,
+    BeforeValidator(_normalize_diary_body),
+    StringConstraints(min_length=1, max_length=DIARY_BODY_MAX),
+]
+
+
+class DiaryCreate(StrictModel):
+    date: DateStr
+    title: DiaryTitle
+    body: DiaryBody
+
+
+class DiaryUpdate(StrictModel):
+    date: DateStr | None = None
+    title: DiaryTitle | None = None
+    body: DiaryBody | None = None
+
+    @field_validator("date", "title", "body", mode="before")
+    @classmethod
+    def not_null(cls, value: object) -> object:
+        return reject_null(value)

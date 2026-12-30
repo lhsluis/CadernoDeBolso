@@ -6,6 +6,7 @@ const MENSAGENS: Readonly<Record<string, string>> = {
   INVALID_CREDENTIALS: 'E-mail ou senha incorretos.',
   FORBIDDEN: 'Você não tem permissão para esta ação.',
   NOT_FOUND: 'Não encontramos o que você procurava.',
+  DIARY_LIMIT_REACHED: 'Você chegou ao limite de notas do diário (20 por dia ou 5.000 no total). Apague alguma para escrever outra.',
   METHOD_NOT_ALLOWED: 'Ação não permitida.',
   CSRF_INVALID: 'Sua sessão de segurança expirou. Tente de novo.',
   VALIDATION_ERROR: 'Confira os dados informados.',

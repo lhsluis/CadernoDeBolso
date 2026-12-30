@@ -319,6 +319,25 @@ class Note(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class DiaryEntry(Base):
+    """Nota de diário: título e corpo ligados a um dia. Texto do corpo nunca vai para log."""
+
+    __tablename__ = "diary_entries"
+    __table_args__ = (
+        CheckConstraint("length(title) >= 1 AND length(title) <= 120", name="title_length"),
+        CheckConstraint("length(body) >= 1 AND length(body) <= 20000", name="body_length"),
+        Index("ix_diary_entries_user_date", "user_id", "date"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    date: Mapped[Day] = mapped_column(Date)
+    title: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class PageSticker(Base):
     """Adesivo solto na página do caderno (emoji colado em qualquer lugar). Pertence a uma página:
     tipo (dia, semana, mes, ano) e data-âncora normalizada (domain/adesivos_soltos.py).

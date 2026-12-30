@@ -101,7 +101,9 @@ function MenuConta({ admin, onCategorias, feriadosLigados, onAlternarFeriados, h
   useEffect(() => {
     if (!aberto) return;
     const aoClicar = (evento: MouseEvent) => {
-      if (!area.current?.contains(evento.target as Node)) setAberto(false);
+      // Clique num diálogo aberto por cima (ex.: descartar texto não salvo) não fecha o menu: a ação escolhida segue.
+      const alvo = evento.target as Element;
+      if (!area.current?.contains(alvo) && !alvo.closest?.('dialog')) setAberto(false);
     };
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key !== 'Escape') return;
@@ -134,6 +136,11 @@ function MenuConta({ admin, onCategorias, feriadosLigados, onAlternarFeriados, h
           <li>
             <Link to="/perfil" className="conta__item" onClick={() => setAberto(false)}>
               Perfil
+            </Link>
+          </li>
+          <li>
+            <Link to="/notas" className="conta__item" onClick={() => setAberto(false)}>
+              Notas
             </Link>
           </li>
           {admin && (
