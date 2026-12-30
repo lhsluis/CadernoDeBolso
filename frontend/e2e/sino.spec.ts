@@ -3,6 +3,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cli } from './ambiente';
 import { capturar, contaPorIndice, escrever } from './caderno.fixtures';
+import { CONTA } from './contas';
+import { adquirirTravaDoProcessar, liberarTravaDoProcessar } from './trava';
 
 const DIAS = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -31,9 +33,18 @@ function avancar(dia: string, horaUtc = '16:00:20') {
 
 test.describe.configure({ mode: 'serial' });
 
+// O `lembretes processar` é global no servidor: um teste que avança o relógio muda os avisos de todos.
+// Cada teste roda com a trava (e2e/trava.ts), então criar, processar e verificar não se intercalam.
+// eslint-disable-next-line no-empty-pattern
+test.beforeEach(async ({}, info) => {
+  info.setTimeout(info.timeout + 600_000);
+  await adquirirTravaDoProcessar();
+});
+test.afterEach(() => liberarTravaDoProcessar());
+
 /** Cada projeto (1366 e 375) tem a sua conta: os avisos de um não aparecem no sino do outro. */
 async function contexto(browser: import('@playwright/test').Browser, ip: string, projeto: string) {
-  const indice = projeto.endsWith('celular') ? 3 : 2;
+  const indice = projeto.endsWith('celular') ? CONTA.SINO_CELULAR : CONTA.SINO;
   return browser.newContext({ storageState: contaPorIndice(indice).estado, extraHTTPHeaders: { 'X-Forwarded-For': ip } });
 }
 
@@ -134,7 +145,7 @@ test('isolamento: o aviso de uma conta não aparece no sino de outra', async ({ 
   await dona.close();
 
   const outra = await browser.newContext({
-    storageState: contaPorIndice(1).estado,
+    storageState: contaPorIndice(CONTA.SINO_OUTRA).estado,
     extraHTTPHeaders: { 'X-Forwarded-For': `203.0.113.${190 + info.parallelIndex}` },
   });
   const pag2 = await outra.newPage();
@@ -167,7 +178,7 @@ test('capturas do sino: cabeçalho, painel cheio e painel vazio', async ({ brows
   await cheia.close();
 
   const vazia = await browser.newContext({
-    storageState: contaPorIndice(1).estado,
+    storageState: contaPorIndice(CONTA.SINO_VAZIA).estado,
     extraHTTPHeaders: { 'X-Forwarded-For': `203.0.113.${210 + info.parallelIndex}` },
   });
   const pag2 = await vazia.newPage();

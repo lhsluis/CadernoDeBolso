@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { BASE_URL, PORTA, RAIZ_BACKEND, RAIZ_FRONT, cli, pythonDoBackend } from './ambiente';
-import { criarContasDoCaderno } from './contas';
+import { criarContasDoCaderno, QUANTIDADE_CONTAS } from './contas';
 
 const TEMPO_MAXIMO_SERVIDOR_MS = 30_000;
 const PADRAO_CODIGO = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
@@ -64,15 +64,17 @@ export default async function globalSetup(): Promise<void> {
   cli(['db', 'upgrade']);
 
   // Um convite para o admin do computador e um para o usuário do celular.
-  const saida = cli(['invite', 'create', '--count', '10', '--minutes', '60']);
+  // Dois para o admin e o celular, e um para cada conta do caderno (QUANTIDADE_CONTAS).
+  const convitesNecessarios = 2 + QUANTIDADE_CONTAS;
+  const saida = cli(['invite', 'create', '--count', String(convitesNecessarios), '--minutes', '60']);
   const codigos = saida
     .split(/\r?\n/)
     .map((linha) => linha.trim())
     .filter((linha) => PADRAO_CODIGO.test(linha));
-  if (codigos.length < 10) throw new Error(`A CLI não devolveu 10 códigos de convite: ${saida}`);
+  if (codigos.length < convitesNecessarios) throw new Error(`A CLI não devolveu ${convitesNecessarios} códigos de convite: ${saida}`);
   process.env.E2E_CONVITE_COMPUTADOR = codigos[0];
   process.env.E2E_CONVITE_CELULAR = codigos[1];
-  // Os oito restantes são para os usuários do caderno (um por worker e o do teste de isolamento).
+  // Os restantes são para as contas do caderno e das notificações (ver CONTA em contas.ts).
   process.env.E2E_CONVITES_CADERNO = codigos.slice(2).join(',');
 
   const servidor = spawn(python, ['-m', 'flask', '--app', 'app', 'run', '--host', '127.0.0.1', '--port', String(PORTA), '--no-reload', '--no-debugger'], {

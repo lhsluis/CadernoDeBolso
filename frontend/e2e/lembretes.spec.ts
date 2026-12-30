@@ -5,6 +5,8 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import crypto from 'node:crypto';
 import { PORTA } from './ambiente';
 import { capturar, contaPorIndice, noServidor } from './caderno.fixtures';
+import { CONTA } from './contas';
+import { adquirirTravaDoProcessar, liberarTravaDoProcessar } from './trava';
 
 const DIA = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 const CHAVE_PUBLICA = crypto.createECDH('prime256v1');
@@ -33,9 +35,17 @@ function simulaPushManager({ chave, auth }: { chave: string; auth: string }) {
   };
 }
 
+// O `lembretes processar` é global no servidor: a trava (e2e/trava.ts) impede que um teste avance o relógio de outro.
+// eslint-disable-next-line no-empty-pattern
+test.beforeEach(async ({}, info) => {
+  info.setTimeout(info.timeout + 600_000);
+  await adquirirTravaDoProcessar();
+});
+test.afterEach(() => liberarTravaDoProcessar());
+
 /** Cada projeto (1366 e 375) tem a sua conta: rodam em paralelo e não podem dividir a mesma. */
 function contaDoProjeto(projeto: string) {
-  return contaPorIndice(projeto.endsWith('celular') ? 1 : 0);
+  return contaPorIndice(projeto.endsWith('celular') ? CONTA.LEMBRETES_CELULAR : CONTA.LEMBRETES);
 }
 
 async function contextoComPush(browser: import('@playwright/test').Browser, ip: string, projeto: string, permissao: 'granted' | 'denied' = 'granted') {

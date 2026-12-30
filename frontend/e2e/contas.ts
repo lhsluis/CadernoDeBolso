@@ -6,11 +6,24 @@ import path from 'node:path';
 import { BASE_URL } from './ambiente';
 
 export const SENHA_CADERNO = 'Caderno#Teste2027';
-/** Três workers + uma conta extra para o teste de isolamento. */
-export const QUANTIDADE_CONTAS = 4;
+/**
+ * Uma conta por uso, para que o limite de escritas por minuto (que é por usuário) não se some entre testes:
+ * 0 a 2 são os workers do caderno; as demais têm nome e são as únicas que cada suíte usa.
+ */
+export const CONTA = {
+  ISOLAMENTO: 3,
+  SINO: 4,
+  SINO_CELULAR: 5,
+  LEMBRETES: 6,
+  LEMBRETES_CELULAR: 7,
+  SINO_OUTRA: 8,
+  SINO_VAZIA: 9,
+} as const;
+export const QUANTIDADE_CONTAS = 10;
 
+/** Faixa de IP só das contas (10 a 19): não se mistura com os IPs dos projetos e dos testes. */
 export function ipDaConta(indice: number): string {
-  return `203.0.113.${40 + indice}`;
+  return `203.0.113.${10 + indice}`;
 }
 
 export function emailDaConta(indice: number): string {
